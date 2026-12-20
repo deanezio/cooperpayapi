@@ -1,0 +1,9 @@
+.git/
+.gradle/
+.idea/
+**/build/
+gateway-api/data/
+*.log
+*.hprof
+*.bat
+local.properties

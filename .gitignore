@@ -1,0 +1,28 @@
+# Gradle & Build outputs
+.gradle/
+**/build/
+build/
+!gradle/wrapper/gradle-wrapper.jar
+
+# IDE files
+*.iml
+.idea/
+.vscode/
+.DS_Store
+Thumbs.db
+
+# Local database & logs
+gateway-api/data/
+data/
+*.mv.db
+*.trace.db
+*.log
+
+# Secrets & local env
+local.properties
+.env
+.env.*
+*.pem
+*.key
+*.p12
+*.jks

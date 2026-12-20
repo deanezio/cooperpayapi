@@ -1,0 +1,20 @@
+services:
+  postgres:
+    image: postgres:16-alpine
+    container_name: cooper-pay-postgres
+    environment:
+      POSTGRES_DB: cooper_pay
+      POSTGRES_USER: cooper_pay
+      POSTGRES_PASSWORD: cooper_pay_dev_password
+    ports:
+      - "5432:5432"
+    volumes:
+      - cooper_pay_pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U cooper_pay -d cooper_pay"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+
+volumes:
+  cooper_pay_pgdata:

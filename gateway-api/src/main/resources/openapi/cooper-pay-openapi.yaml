@@ -1,0 +1,1502 @@
+openapi: 3.0.3
+info:
+  title: Cooper Pay Payment Gateway API (Zambia)
+  version: "1.0.0"
+  description: |
+    Cooper Pay is a universal Zambian payment gateway API built for mobile apps, e-commerce websites,
+    retail POS systems, businesses, and MDAs with native ZRA Smart Invoice (VSDC/OSCU) fiscalization.
+
+    All `/api/*` endpoints require the mandatory header `x-api-version: 1`.
+  contact:
+    name: Cooper Pay Compliance & Developer Support
+    email: compliance@cooperpay.co.zm
+
+servers:
+  - url: http://localhost:8080
+    description: Local Development Server
+  - url: https://sandbox-api.cooperpay.co.zm
+    description: Cooper Pay Sandbox Environment
+  - url: https://api.cooperpay.co.zm
+    description: Cooper Pay Production Environment
+
+tags:
+  - name: System
+    description: Health, error catalog, and maintenance controls
+  - name: Registration & KYC
+    description: Merchant onboarding, Zambian KYC documents, multi-account setup, and API credential provisioning
+  - name: Authentication
+    description: Merchant Public Key & Secret Key verification, secret key regeneration, and compromise revocation
+  - name: Compliance Admin
+    description: Cooper Pay internal compliance review endpoints (protected by x-admin-api-key)
+  - name: Payments
+    description: Payment method tokenization, Payment Intents, 3DS2 / Mobile Money / Bank Transfer action completion, capture, and void
+  - name: Refunds & Ledger
+    description: Full & partial refunds, ZRA Smart Invoice credit notes, and multi-currency transaction ledger
+  - name: Webhooks
+    description: Signed webhook endpoint registration, event inspection, and manual event replay
+  - name: Sandbox
+    description: Deterministic sandbox test cards, mobile money test numbers, and OTP/PIN simulation catalog
+  - name: Balance Inquiry
+    description: Check merchant currency wallet balances (MERCHANT_COLLECTION, MERCHANT_PAYOUT, SERVICE_PAYMENTS) and provision funds between wallets
+  - name: Payment Options
+    description: Discover active payment providers, limits, and prefixes by currency and transaction_type before initiating transactions
+  - name: Collections & PRN
+    description: 2-step & 1-step Mobile Money / Card collections, Collect-for-Payment (ZRA PRN), Hosted Card Checkout, and dual HMAC+RSA callbacks
+  - name: ZRA Smart Invoice (VSDC)
+    description: Zambia Revenue Authority VSDC/OSCU device initialization (selectInitInfo), VAT fiscal invoices & credit notes (saveSales), and offline retry queue
+
+components:
+  parameters:
+    ApiVersionHeader:
+      name: x-api-version
+      in: header
+      required: true
+      description: Mandatory Cooper Pay API version header. Accepted value is `1`.
+      schema:
+        type: string
+        example: "1"
+    PublicKeyHeader:
+      name: public-key
+      in: header
+      required: true
+      description: Merchant account Public Key obtained from the Cooper Pay dashboard.
+      schema:
+        type: string
+        example: "cp_sbx_pk_0123456789abcdef0123456789abcdef"
+    SecretKeyHeader:
+      name: secret-key
+      in: header
+      required: true
+      description: Merchant account Secret Key (required for sensitive server-to-server operations).
+      schema:
+        type: string
+        example: "cp_sbx_sk_0123456789abcdef0123456789abcdef"
+    IdempotencyKeyHeader:
+      name: idempotency-key
+      in: header
+      required: false
+      description: Unique client-generated key to safely retry state-mutating payment requests without duplicate charges.
+      schema:
+        type: string
+        example: "order-2026-0001-attempt-1"
+    OptionalSecretKeyHeader:
+      name: secret-key
+      in: header
+      required: false
+      description: Optional Merchant account Secret Key. If provided, it is verified alongside public-key.
+      schema:
+        type: string
+    AdminApiKeyHeader:
+      name: x-admin-api-key
+      in: header
+      required: true
+      description: Cooper Pay Compliance administrative API key.
+      schema:
+        type: string
+        example: "cooper-pay-dev-admin-key"
+    MerchantIdPath:
+      name: merchantId
+      in: path
+      required: true
+      description: Merchant UUID or merchant code (e.g. `CP-MCH-8F3K2A`).
+      schema:
+        type: string
+
+  schemas:
+    MerchantRegistrationRequest:
+      type: object
+      required:
+        - businessName
+        - businessType
+        - zraTpin
+        - contactFullName
+        - contactEmail
+        - contactPhone
+        - physicalAddress
+        - province
+        - district
+      properties:
+        businessName:
+          type: string
+          example: Acme Commerce Zambia Limited
+        tradingName:
+          type: string
+          example: Acme Commerce
+        businessType:
+          type: string
+          enum: [LIMITED_COMPANY, SOLE_PROPRIETORSHIP, PARTNERSHIP, GOVERNMENT_MDA, NGO_TRUST]
+        pacraRegistrationNumber:
+          type: string
+          example: "120260012345"
+        zraTpin:
+          type: string
+          description: 10-digit ZRA Taxpayer Identification Number
+          example: "1001234567"
+        contactFullName:
+          type: string
+          example: Chanda Mwansa
+        contactEmail:
+          type: string
+          format: email
+          example: finance@acmecommerce.co.zm
+        contactPhone:
+          type: string
+          description: Zambian mobile number (MTN, Airtel, Zamtel)
+          example: "+260971234567"
+        physicalAddress:
+          type: string
+          example: Plot 42 Cairo Road, Lusaka
+        province:
+          type: string
+          example: Lusaka
+        district:
+          type: string
+          example: Lusaka
+        websiteUrl:
+          type: string
+          example: https://acmecommerce.co.zm
+        callbackUrl:
+          type: string
+          example: https://api.acmecommerce.co.zm/webhooks/cooper-pay
+        defaultAccountName:
+          type: string
+          example: Acme Mobile App
+        defaultChannelType:
+          type: string
+          enum: [MOBILE_APP, WEBSITE, POS, GOVERNMENT_MDA, API_BACKEND]
+          default: API_BACKEND
+        requestedPaymentChannels:
+          type: array
+          items:
+            type: string
+            enum: [MTN_MOMO_ZM, AIRTEL_MONEY_ZM, ZAMTEL_KWACHA, VISA_CARD, MASTERCARD, BANK_TRANSFER_NFS]
+        settlementBank:
+          type: object
+          properties:
+            bankName:
+              type: string
+              example: Zanaco
+            branchName:
+              type: string
+              example: Cairo Road Business Centre
+            accountName:
+              type: string
+              example: Acme Commerce Zambia Limited
+            accountNumber:
+              type: string
+              example: "0123456789012"
+            currency:
+              type: string
+              enum: [ZMW, USD]
+              default: ZMW
+            swiftOrBranchCode:
+              type: string
+              example: ZNCOZMLU
+        zraSmartInvoice:
+          type: object
+          properties:
+            enabled:
+              type: boolean
+              default: false
+            tpin:
+              type: string
+              example: "1001234567"
+            bhfId:
+              type: string
+              example: "000"
+            dvcSrlNo:
+              type: string
+              example: ZRA-VSDC-ACME-0001
+            vatRegistered:
+              type: boolean
+              default: false
+            vsdcBaseUrl:
+              type: string
+              example: https://vsdc.acmecommerce.co.zm
+
+    CreateMerchantAccountRequest:
+      type: object
+      required:
+        - accountName
+        - channelType
+      properties:
+        accountName:
+          type: string
+          example: Acme Web Store
+        channelType:
+          type: string
+          enum: [MOBILE_APP, WEBSITE, POS, GOVERNMENT_MDA, API_BACKEND]
+        callbackUrl:
+          type: string
+          example: https://acmecommerce.co.zm/api/cooper-pay/webhook
+        servicePaymentNotificationsUrl:
+          type: string
+          example: https://acmecommerce.co.zm/api/cooper-pay/service-notifications
+        ipWhitelist:
+          type: string
+          example: "127.0.0.1"
+        settlementCurrency:
+          type: string
+          enum: [ZMW, USD]
+          default: ZMW
+        zraBranchId:
+          type: string
+          example: "001"
+        zraDeviceSerialNo:
+          type: string
+          example: ZRA-VSDC-ACME-0002
+        smartInvoiceEnabled:
+          type: boolean
+          default: false
+
+    UpdateMerchantAccountRequest:
+      type: object
+      properties:
+        callbackUrl:
+          type: string
+          example: https://api.acmecommerce.co.zm/webhooks/cooper-pay
+        servicePaymentNotificationsUrl:
+          type: string
+          example: https://api.acmecommerce.co.zm/webhooks/service-payments
+        ipWhitelist:
+          type: string
+          example: "127.0.0.1, 41.72.99.0/24"
+        active:
+          type: boolean
+        zraBranchId:
+          type: string
+          example: "001"
+        zraDeviceSerialNo:
+          type: string
+          example: ZRA-VSDC-ACME-0002
+        smartInvoiceEnabled:
+          type: boolean
+
+    SubmitKycDocumentRequest:
+      type: object
+      required:
+        - documentType
+        - fileName
+        - documentReference
+      properties:
+        documentType:
+          type: string
+          enum:
+            - PACRA_CERTIFICATE
+            - ZRA_TPIN_CERTIFICATE
+            - ZRA_TAX_CLEARANCE
+            - DIRECTORS_ID
+            - BANK_CONFIRMATION_LETTER
+            - BOARD_RESOLUTION
+            - PROOF_OF_ADDRESS
+            - MDA_AUTHORIZATION_LETTER
+            - ZRA_SMART_INVOICE_APPROVAL
+        fileName:
+          type: string
+          example: pacra-certificate-acme-commerce.pdf
+        documentReference:
+          type: string
+          example: s3://cooper-pay-kyc/acme-commerce/pacra.pdf
+        mimeType:
+          type: string
+          default: application/pdf
+        sha256Checksum:
+          type: string
+        notes:
+          type: string
+
+    ComplianceReviewRequest:
+      type: object
+      required:
+        - reviewerName
+        - decision
+      properties:
+        reviewerName:
+          type: string
+          example: Mutale Banda (Compliance Officer)
+        decision:
+          type: string
+          enum: [PENDING_DOCUMENTS, UNDER_REVIEW, SANDBOX_APPROVED, APPROVED_LIVE, REJECTED, SUSPENDED]
+        notes:
+          type: string
+        autoProvisionCredentials:
+          type: boolean
+          default: true
+        documentDecisions:
+          type: array
+          items:
+            type: object
+            required: [documentType, status]
+            properties:
+              documentType:
+                type: string
+              status:
+                type: string
+                enum: [SUBMITTED, APPROVED, REJECTED]
+              notes:
+                type: string
+
+    ProvisionCredentialsRequest:
+      type: object
+      required:
+        - accountId
+        - environment
+      properties:
+        accountId:
+          type: string
+          description: Merchant account UUID or accountCode (CP-ACC-...)
+        environment:
+          type: string
+          enum: [SANDBOX, PRODUCTION]
+        label:
+          type: string
+          example: Acme Mobile App Key
+        rotateExisting:
+          type: boolean
+          default: false
+
+    UpdateMaintenanceModeRequest:
+      type: object
+      required:
+        - enabled
+      properties:
+        enabled:
+          type: boolean
+          example: true
+        message:
+          type: string
+          example: Cooper Pay is undergoing scheduled maintenance until 23:00 CAT.
+        retryAfterSeconds:
+          type: integer
+          example: 300
+
+    RevokeCredentialRequest:
+      type: object
+      properties:
+        reason:
+          type: string
+          example: Compromised key reported by merchant
+
+    GenerateSecretKeyRequest:
+      type: object
+      required: [environment]
+      properties:
+        environment:
+          type: string
+          enum: [SANDBOX, PRODUCTION]
+          default: SANDBOX
+
+    GenerateNewKeysRequest:
+      type: object
+      required: [environment]
+      properties:
+        environment:
+          type: string
+          enum: [SANDBOX, PRODUCTION]
+          default: SANDBOX
+        label:
+          type: string
+          example: Quarterly credential rotation
+
+    FieldError:
+      type: object
+      properties:
+        field:
+          type: string
+        code:
+          type: string
+        message:
+          type: string
+
+    CooperPayErrorResponse:
+      type: object
+      properties:
+        status:
+          type: string
+          example: ERROR
+        httpStatus:
+          type: integer
+          example: 422
+        code:
+          type: string
+          example: UNPROCESSABLE_ENTITY
+        message:
+          type: string
+        retryable:
+          type: boolean
+          example: false
+        requestId:
+          type: string
+        timestamp:
+          type: string
+        errors:
+          type: array
+          items:
+            $ref: "#/components/schemas/FieldError"
+
+paths:
+  /health:
+    get:
+      tags: [System]
+      summary: Gateway health check
+      responses:
+        "200":
+          description: Cooper Pay gateway is healthy and online
+        "503":
+          description: Cooper Pay is in maintenance mode or database is unavailable
+
+  /api/errors/catalog:
+    get:
+      tags: [System]
+      summary: Retrieve Cooper Pay HTTP status codes (200, 202, 400, 401, 403, 404, 422, 500, 503) and domain error codes
+      parameters:
+        - $ref: "#/components/parameters/ApiVersionHeader"
+      responses:
+        "200":
+          description: Error catalog retrieved
+        "401":
+          description: Missing x-api-version header
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CooperPayErrorResponse"
+
+  /api/countries:
+    get:
+      tags: [System]
+      summary: List supported Cooper Pay countries, transaction methods (Mobile_Money, Bank_Card), transaction types, and currencies
+      parameters:
+        - $ref: "#/components/parameters/ApiVersionHeader"
+      responses:
+        "200":
+          description: Supported countries retrieved (starting with ZM - Zambia)
+
+  /api/countries/{countryCode}:
+    get:
+      tags: [System]
+      summary: Retrieve supported payment rails and ZRA Smart Invoice details for a country code (e.g. ZM)
+      parameters:
+        - $ref: "#/components/parameters/ApiVersionHeader"
+        - name: countryCode
+          in: path
+          required: true
+          schema:
+            type: string
+            example: ZM
+      responses:
+        "200":
+          description: Country details retrieved
+        "404":
+          description: Country not supported
+
+  /api/admin/maintenance:
+    get:
+      tags: [System]
+      summary: Inspect Cooper Pay maintenance mode status
+      parameters:
+        - $ref: "#/components/parameters/ApiVersionHeader"
+        - $ref: "#/components/parameters/AdminApiKeyHeader"
+      responses:
+        "200":
+          description: Current maintenance status
+        "401":
+          description: Missing or invalid x-admin-api-key
+    post:
+      tags: [System]
+      summary: Enable or disable Cooper Pay maintenance mode (returns 503 Service Unavailable on public APIs)
+      parameters:
+        - $ref: "#/components/parameters/ApiVersionHeader"
+        - $ref: "#/components/parameters/AdminApiKeyHeader"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/UpdateMaintenanceModeRequest"
+      responses:
+        "200":
+          description: Maintenance mode updated
+        "401":
+          description: Missing or invalid x-admin-api-key
+        "422":
+          description: Invalid retryAfterSeconds value
+
+  /api/registration/requirements:
+    get:
+      tags: [Registration & KYC]
+      summary: Get Zambian KYC document checklist and ZRA Smart Invoice requirements
+      parameters:
+        - $ref: "#/components/parameters/ApiVersionHeader"
+        - name: businessType
+          in: query
+          schema:
+            type: string
+            enum: [LIMITED_COMPANY, SOLE_PROPRIETORSHIP, PARTNERSHIP, GOVERNMENT_MDA, NGO_TRUST]
+            default: LIMITED_COMPANY
+        - name: smartInvoiceEnabled
+          in: query
+          schema:
+            type: boolean
+            default: false
+      responses:
+        "200":
+          description: Registration & KYC requirements retrieved
+
+  /api/merchants:
+    get:
+      tags: [Registration & KYC]
+      summary: List registered Cooper Pay merchants for the Merchant Profile table (supports optional search)
+      parameters:
+        - $ref: "#/components/parameters/ApiVersionHeader"
+        - name: search
+          in: query
+          required: false
+          description: Filter by legal name, trading name, merchant code, email, or ZRA TPIN
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Merchants list retrieved
+
+  /api/merchants/register:
+    post:
+      tags: [Registration & KYC]
+      summary: Register a new Zambian merchant and default account
+      parameters:
+        - $ref: "#/components/parameters/ApiVersionHeader"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/MerchantRegistrationRequest"
+      responses:
+        "201":
+          description: Merchant registered with PENDING_DOCUMENTS status
+        "400":
+          description: Validation error or missing x-api-version header
+        "409":
+          description: Duplicate ZRA TPIN
+
+  /api/merchants/{merchantId}:
+    get:
+      tags: [Registration & KYC]
+      summary: Get merchant onboarding profile, accounts, KYC documents, and credential summaries
+      parameters:
+        - $ref: "#/components/parameters/ApiVersionHeader"
+        - $ref: "#/components/parameters/MerchantIdPath"
+      responses:
+        "200":
+          description: Merchant onboarding profile
+        "404":
+          description: Merchant not found
+
+  /api/merchants/{merchantId}/accounts:
+    post:
+      tags: [Registration & KYC]
+      summary: Create an additional merchant account (e.g. Web Store vs Mobile App)
+      parameters:
+        - $ref: "#/components/parameters/ApiVersionHeader"
+        - $ref: "#/components/parameters/MerchantIdPath"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreateMerchantAccountRequest"
+      responses:
+        "201":
+          description: Merchant account created
+
+  /api/merchants/{merchantId}/accounts/{accountId}:
+    patch:
+      tags: [Registration & KYC]
+      summary: Apply Changes to Account Details (callbackUrl, servicePaymentNotificationsUrl, ipWhitelist, active, ZRA VSDC)
+      parameters:
+        - $ref: "#/components/parameters/ApiVersionHeader"
+        - $ref: "#/components/parameters/MerchantIdPath"
+        - name: accountId
+          in: path
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/UpdateMerchantAccountRequest"
+      responses:
+        "200":
+          description: Merchant account updated
+        "422":
+          description: Invalid IP whitelist, URL, or ZRA branch ID
+
+  /api/merchants/{merchantId}/accounts/{accountId}/credentials:
+    get:
+      tags: [Authentication]
+      summary: View account credentials (public-key and signing-key in plain text; secret-key never exposed)
+      parameters:
+        - $ref: "#/components/parameters/ApiVersionHeader"
+        - $ref: "#/components/parameters/MerchantIdPath"
+        - name: accountId
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Account credentials retrieved
+
+  /api/merchants/{merchantId}/accounts/{accountId}/credentials/generate-secret-key:
+    post:
+      tags: [Authentication]
+      summary: Generate Secret Key — rotates only secret-key while keeping public-key and signing-key unchanged
+      parameters:
+        - $ref: "#/components/parameters/ApiVersionHeader"
+        - $ref: "#/components/parameters/MerchantIdPath"
+        - name: accountId
+          in: path
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/GenerateSecretKeyRequest"
+      responses:
+        "201":
+          description: New secret-key generated and returned once; public-key and signing-key unchanged
+        "403":
+          description: Compliance approval required for target environment
+
+  /api/merchants/{merchantId}/accounts/{accountId}/credentials/generate-new-keys:
+    post:
+      tags: [Authentication]
+      summary: Generate New Keys — replaces public-key, signing-key, and secret-key and revokes existing keys
+      parameters:
+        - $ref: "#/components/parameters/ApiVersionHeader"
+        - $ref: "#/components/parameters/MerchantIdPath"
+        - name: accountId
+          in: path
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/GenerateNewKeysRequest"
+      responses:
+        "201":
+          description: Fresh set of all 3 credentials generated and returned once
+        "403":
+          description: Compliance approval required for target environment
+
+  /api/merchants/{merchantId}/documents:
+    post:
+      tags: [Registration & KYC]
+      summary: Submit or replace a Zambian KYC document
+      parameters:
+        - $ref: "#/components/parameters/ApiVersionHeader"
+        - $ref: "#/components/parameters/MerchantIdPath"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/SubmitKycDocumentRequest"
+      responses:
+        "201":
+          description: KYC document submitted (transitions to UNDER_REVIEW once complete)
+
+  /api/merchants/{merchantId}/credentials/provision:
+    post:
+      tags: [Registration & KYC]
+      summary: Provision or rotate Sandbox/Production API keys for an approved merchant account
+      parameters:
+        - $ref: "#/components/parameters/ApiVersionHeader"
+        - $ref: "#/components/parameters/MerchantIdPath"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ProvisionCredentialsRequest"
+      responses:
+        "201":
+          description: API credentials provisioned (secretKey returned once)
+        "403":
+          description: Compliance approval required for target environment
+
+  /api/compliance/merchants/{merchantId}/review:
+    post:
+      tags: [Compliance Admin]
+      summary: Approve or reject merchant KYC documents and promote to SANDBOX_APPROVED or APPROVED_LIVE
+      parameters:
+        - $ref: "#/components/parameters/ApiVersionHeader"
+        - $ref: "#/components/parameters/AdminApiKeyHeader"
+        - $ref: "#/components/parameters/MerchantIdPath"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ComplianceReviewRequest"
+      responses:
+        "200":
+          description: Compliance decision applied and credentials provisioned if configured
+        "401":
+          description: Missing or invalid x-admin-api-key
+        "422":
+          description: Incomplete KYC documents or non-HTTPS callbacks blocking Production approval
+
+  /api/auth/verify:
+    get:
+      tags: [Authentication]
+      summary: Verify public-key (and optional secret-key) headers and return merchant account context
+      parameters:
+        - $ref: "#/components/parameters/ApiVersionHeader"
+        - $ref: "#/components/parameters/PublicKeyHeader"
+        - $ref: "#/components/parameters/OptionalSecretKeyHeader"
+      responses:
+        "200":
+          description: Credentials verified
+        "401":
+          description: Missing header, invalid key, revoked key, or Sandbox/Production key mismatch
+        "403":
+          description: Merchant suspended, rejected, or not approved for environment
+
+  /api/auth/capabilities:
+    get:
+      tags: [Authentication]
+      summary: Return the enabled country, transaction methods, transaction types, currencies, and providers for the authenticated merchant account
+      parameters:
+        - $ref: "#/components/parameters/ApiVersionHeader"
+        - $ref: "#/components/parameters/PublicKeyHeader"
+      responses:
+        "200":
+          description: Merchant account capabilities retrieved
+        "401":
+          description: Missing or invalid public-key
+
+  /api/auth/verify/secret:
+    get:
+      tags: [Authentication]
+      summary: Verify both public-key and secret-key headers for server-to-server integration
+      parameters:
+        - $ref: "#/components/parameters/ApiVersionHeader"
+        - $ref: "#/components/parameters/PublicKeyHeader"
+        - $ref: "#/components/parameters/SecretKeyHeader"
+      responses:
+        "200":
+          description: Public and Secret keys verified
+        "401":
+          description: Missing or invalid public-key or secret-key
+
+  /api/auth/secret-key/regenerate:
+    post:
+      tags: [Authentication]
+      summary: Regenerate the secret-key in place while keeping the same public-key and signing-key
+      parameters:
+        - $ref: "#/components/parameters/ApiVersionHeader"
+        - $ref: "#/components/parameters/PublicKeyHeader"
+        - $ref: "#/components/parameters/SecretKeyHeader"
+      responses:
+        "200":
+          description: New secret-key generated (returned once) and previous secret-key invalidated
+        "401":
+          description: Missing or invalid public-key or secret-key
+
+  /api/auth/keys/regenerate-all:
+    post:
+      tags: [Authentication]
+      summary: Generate a fresh set of public-key, signing-key, and secret-key and revoke previous keys
+      parameters:
+        - $ref: "#/components/parameters/ApiVersionHeader"
+        - $ref: "#/components/parameters/PublicKeyHeader"
+        - $ref: "#/components/parameters/SecretKeyHeader"
+      responses:
+        "200":
+          description: Fresh credential set generated and old key pair revoked
+        "401":
+          description: Missing or invalid public-key or secret-key
+
+  /api/auth/keys/revoke:
+    post:
+      tags: [Authentication]
+      summary: Permanently revoke the current API key pair
+      parameters:
+        - $ref: "#/components/parameters/ApiVersionHeader"
+        - $ref: "#/components/parameters/PublicKeyHeader"
+        - $ref: "#/components/parameters/SecretKeyHeader"
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/RevokeCredentialRequest"
+      responses:
+        "200":
+          description: Key pair revoked immediately
+        "401":
+          description: Missing or invalid public-key or secret-key
+
+  /api/compliance/credentials/{credentialId}/revoke:
+    post:
+      tags: [Compliance Admin]
+      summary: Emergency revocation of a merchant API key by credential UUID or public-key
+      parameters:
+        - $ref: "#/components/parameters/ApiVersionHeader"
+        - $ref: "#/components/parameters/AdminApiKeyHeader"
+        - name: credentialId
+          in: path
+          required: true
+          description: Credential UUID or public-key value
+          schema:
+            type: string
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/RevokeCredentialRequest"
+      responses:
+        "200":
+          description: Credential revoked by Compliance
+        "401":
+          description: Missing or invalid x-admin-api-key
+        "404":
+          description: Credential not found
+
+  /api/sandbox/catalog:
+    get:
+      tags: [Sandbox]
+      summary: Retrieve Cooper Pay Sandbox test cards, mobile money test numbers, and 3DS2 simulation codes
+      parameters:
+        - $ref: "#/components/parameters/ApiVersionHeader"
+      responses:
+        "200":
+          description: Sandbox catalog retrieved
+
+  /api/payments/tokens:
+    post:
+      tags: [Payments]
+      summary: Tokenize a Card, Mobile Money, Bank Transfer, or Digital Wallet payment method
+      parameters:
+        - $ref: "#/components/parameters/ApiVersionHeader"
+        - $ref: "#/components/parameters/PublicKeyHeader"
+      responses:
+        "201":
+          description: Masked payment method token created
+        "422":
+          description: Card or payment method validation failed
+
+  /api/payments/intents:
+    post:
+      tags: [Payments]
+      summary: Create a Payment Intent (supports AUTOMATIC or MANUAL capture and Idempotency-Key)
+      parameters:
+        - $ref: "#/components/parameters/ApiVersionHeader"
+        - $ref: "#/components/parameters/PublicKeyHeader"
+        - $ref: "#/components/parameters/SecretKeyHeader"
+        - $ref: "#/components/parameters/IdempotencyKeyHeader"
+      responses:
+        "201":
+          description: Payment Intent created
+        "409":
+          description: Idempotency-Key reused with different request payload
+    get:
+      tags: [Payments]
+      summary: List Payment Intents for the authenticated merchant account
+      parameters:
+        - $ref: "#/components/parameters/ApiVersionHeader"
+        - $ref: "#/components/parameters/PublicKeyHeader"
+        - $ref: "#/components/parameters/SecretKeyHeader"
+      responses:
+        "200":
+          description: Payment Intents retrieved
+
+  /api/payments/intents/{intentId}:
+    get:
+      tags: [Payments]
+      summary: Retrieve a Payment Intent (requires secret-key or matching clientSecret query param)
+      parameters:
+        - $ref: "#/components/parameters/ApiVersionHeader"
+        - $ref: "#/components/parameters/PublicKeyHeader"
+        - name: intentId
+          in: path
+          required: true
+          schema:
+            type: string
+        - name: clientSecret
+          in: query
+          required: false
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Payment Intent retrieved
+
+  /api/payments/intents/{intentId}/confirm:
+    post:
+      tags: [Payments]
+      summary: Confirm a Payment Intent using a payment token or inline payment method
+      parameters:
+        - $ref: "#/components/parameters/ApiVersionHeader"
+        - $ref: "#/components/parameters/PublicKeyHeader"
+        - $ref: "#/components/parameters/IdempotencyKeyHeader"
+        - name: intentId
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Payment Intent confirmed (SUCCEEDED, REQUIRES_CAPTURE, or FAILED)
+        "202":
+          description: Customer action required (3DS2 OTP, Mobile Money push prompt, or Bank Transfer instructions)
+
+  /api/payments/intents/{intentId}/complete-action:
+    post:
+      tags: [Payments]
+      summary: Complete a pending 3DS2 OTP challenge, Mobile Money PIN prompt, or Bank Transfer settlement
+      parameters:
+        - $ref: "#/components/parameters/ApiVersionHeader"
+        - $ref: "#/components/parameters/PublicKeyHeader"
+        - name: intentId
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Action processed and Payment Intent updated
+
+  /api/payments/intents/{intentId}/capture:
+    post:
+      tags: [Payments]
+      summary: Capture an authorized (REQUIRES_CAPTURE) Payment Intent (full or partial capture)
+      parameters:
+        - $ref: "#/components/parameters/ApiVersionHeader"
+        - $ref: "#/components/parameters/PublicKeyHeader"
+        - $ref: "#/components/parameters/SecretKeyHeader"
+        - $ref: "#/components/parameters/IdempotencyKeyHeader"
+        - name: intentId
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Authorized funds captured and ZRA Smart Invoice fiscal receipt generated when enabled
+
+  /api/payments/intents/{intentId}/cancel:
+    post:
+      tags: [Payments]
+      summary: Void an authorized hold or cancel an unconfirmed Payment Intent
+      parameters:
+        - $ref: "#/components/parameters/ApiVersionHeader"
+        - $ref: "#/components/parameters/PublicKeyHeader"
+        - $ref: "#/components/parameters/SecretKeyHeader"
+        - name: intentId
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Payment Intent canceled/voided
+
+  /api/payments/refunds:
+    post:
+      tags: [Refunds & Ledger]
+      summary: Issue a full or partial refund against a SUCCEEDED Payment Intent
+      parameters:
+        - $ref: "#/components/parameters/ApiVersionHeader"
+        - $ref: "#/components/parameters/PublicKeyHeader"
+        - $ref: "#/components/parameters/SecretKeyHeader"
+        - $ref: "#/components/parameters/IdempotencyKeyHeader"
+      responses:
+        "201":
+          description: Refund succeeded
+        "422":
+          description: Refund amount exceeds remaining refundable balance
+    get:
+      tags: [Refunds & Ledger]
+      summary: List refunds for the authenticated merchant account
+      parameters:
+        - $ref: "#/components/parameters/ApiVersionHeader"
+        - $ref: "#/components/parameters/PublicKeyHeader"
+        - $ref: "#/components/parameters/SecretKeyHeader"
+      responses:
+        "200":
+          description: Refunds retrieved
+
+  /api/payments/transactions:
+    get:
+      tags: [Refunds & Ledger]
+      summary: Retrieve unified transaction ledger, payment intents, refunds, and multi-currency stats
+      parameters:
+        - $ref: "#/components/parameters/ApiVersionHeader"
+        - $ref: "#/components/parameters/PublicKeyHeader"
+        - $ref: "#/components/parameters/SecretKeyHeader"
+      responses:
+        "200":
+          description: Transaction ledger and summary stats retrieved
+
+  /api/webhooks/endpoints:
+    post:
+      tags: [Webhooks]
+      summary: Register a webhook endpoint and receive its HMAC-SHA256 signing secret
+      parameters:
+        - $ref: "#/components/parameters/ApiVersionHeader"
+        - $ref: "#/components/parameters/PublicKeyHeader"
+        - $ref: "#/components/parameters/SecretKeyHeader"
+      responses:
+        "201":
+          description: Webhook endpoint registered
+    get:
+      tags: [Webhooks]
+      summary: List registered webhook endpoints
+      parameters:
+        - $ref: "#/components/parameters/ApiVersionHeader"
+        - $ref: "#/components/parameters/PublicKeyHeader"
+        - $ref: "#/components/parameters/SecretKeyHeader"
+      responses:
+        "200":
+          description: Webhook endpoints retrieved
+
+  /api/webhooks/endpoints/{endpointId}:
+    delete:
+      tags: [Webhooks]
+      summary: Delete a registered webhook endpoint
+      parameters:
+        - $ref: "#/components/parameters/ApiVersionHeader"
+        - $ref: "#/components/parameters/PublicKeyHeader"
+        - $ref: "#/components/parameters/SecretKeyHeader"
+        - name: endpointId
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Webhook endpoint deleted
+
+  /api/webhooks/events:
+    get:
+      tags: [Webhooks]
+      summary: List emitted signed webhook events and delivery attempt logs
+      parameters:
+        - $ref: "#/components/parameters/ApiVersionHeader"
+        - $ref: "#/components/parameters/PublicKeyHeader"
+        - $ref: "#/components/parameters/SecretKeyHeader"
+      responses:
+        "200":
+          description: Webhook events retrieved
+
+  /api/webhooks/events/{eventId}/replay:
+    post:
+      tags: [Webhooks]
+      summary: Replay a signed webhook event to subscribed endpoints
+      parameters:
+        - $ref: "#/components/parameters/ApiVersionHeader"
+        - $ref: "#/components/parameters/PublicKeyHeader"
+        - $ref: "#/components/parameters/SecretKeyHeader"
+        - name: eventId
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Webhook event replayed
+
+  /data/wallet-balances:
+    get:
+      tags: [Balance Inquiry]
+      summary: Retrieve merchant currency wallet balances (Cooper Pay Balance Inquiry)
+      description: |
+        Returns all currency wallets (`MERCHANT_COLLECTION`, `MERCHANT_PAYOUT`, `SERVICE_PAYMENTS`)
+        belonging to the authenticated merchant account with `available_balance`, `actual_balance`,
+        `uncleared_balance`, and `reserve_balance`. Also available under `/api/data/wallet-balances`.
+      parameters:
+        - $ref: "#/components/parameters/PublicKeyHeader"
+        - $ref: "#/components/parameters/SecretKeyHeader"
+        - name: currency
+          in: query
+          required: false
+          description: Optional ISO currency code whose balances should be retrieved (e.g. ZMW or USD).
+          schema:
+            type: string
+            example: "ZMW"
+        - name: wallet_type
+          in: query
+          required: false
+          description: Optional wallet type filter (MERCHANT_COLLECTION, MERCHANT_PAYOUT, SERVICE_PAYMENTS).
+          schema:
+            type: string
+            enum: [MERCHANT_COLLECTION, MERCHANT_PAYOUT, SERVICE_PAYMENTS]
+      responses:
+        "200":
+          description: OK — Returns array of merchant_wallets balances based on the currency
+        "401":
+          description: Unauthorized — Missing or invalid public-key or secret-key headers
+        "422":
+          description: Unprocessable Entity — Unsupported or disabled currency or invalid wallet_type
+
+  /api/data/wallet-balances:
+    get:
+      tags: [Balance Inquiry]
+      summary: Retrieve merchant currency wallet balances (versioned /api path)
+      parameters:
+        - $ref: "#/components/parameters/ApiVersionHeader"
+        - $ref: "#/components/parameters/PublicKeyHeader"
+        - $ref: "#/components/parameters/SecretKeyHeader"
+        - name: currency
+          in: query
+          required: false
+          description: Optional ISO currency code whose balances should be retrieved (e.g. ZMW or USD).
+          schema:
+            type: string
+            example: "ZMW"
+        - name: wallet_type
+          in: query
+          required: false
+          schema:
+            type: string
+            enum: [MERCHANT_COLLECTION, MERCHANT_PAYOUT, SERVICE_PAYMENTS]
+      responses:
+        "200":
+          description: OK — Returns array of merchant_wallets balances based on the currency
+        "401":
+          description: Unauthorized
+        "422":
+          description: Unprocessable Entity
+
+  /data/wallet-transfers:
+    post:
+      tags: [Balance Inquiry]
+      summary: Provision funds between merchant wallets (e.g. MERCHANT_COLLECTION -> MERCHANT_PAYOUT or SERVICE_PAYMENTS)
+      parameters:
+        - $ref: "#/components/parameters/PublicKeyHeader"
+        - $ref: "#/components/parameters/SecretKeyHeader"
+      responses:
+        "200":
+          description: Funds transferred between currency wallets
+        "401":
+          description: Unauthorized
+        "422":
+          description: Insufficient available_balance or invalid transfer parameters
+
+  /data/payment-providers:
+    get:
+      tags: [Payment Options]
+      summary: Get Payment Options List by currency and transaction_type
+      description: |
+        Returns the list of active Cooper Pay payment providers matching the requested currency,
+        transaction_type, and the authenticated merchant account's enabled capabilities.
+        Also available under `/api/data/payment-providers`.
+      parameters:
+        - $ref: "#/components/parameters/PublicKeyHeader"
+        - name: currency
+          in: query
+          required: true
+          description: The 3-character ISO currency code (e.g., ZMW or USD).
+          schema:
+            type: string
+            example: "ZMW"
+        - name: transaction_type
+          in: query
+          required: true
+          description: The transaction type (e.g., COLLECTION or DISBURSEMENT).
+          schema:
+            type: string
+            enum: [COLLECTION, DISBURSEMENT]
+            example: "COLLECTION"
+        - name: country
+          in: query
+          required: false
+          description: Optional ISO country code (defaults to merchant account country, e.g., ZM).
+          schema:
+            type: string
+            example: "ZM"
+      responses:
+        "200":
+          description: OK — Returns payment_providers list matching the query
+        "400":
+          description: Bad Request — Missing or invalid required parameters (e.g. currency should not be empty)
+        "401":
+          description: Unauthorized — Missing or invalid public-key header
+        "422":
+          description: Unprocessable Entity — Unsupported or disabled currency/country
+
+  /api/data/payment-providers:
+    get:
+      tags: [Payment Options]
+      summary: Get Payment Options List (versioned /api path)
+      parameters:
+        - $ref: "#/components/parameters/ApiVersionHeader"
+        - $ref: "#/components/parameters/PublicKeyHeader"
+        - name: currency
+          in: query
+          required: true
+          schema:
+            type: string
+            example: "ZMW"
+        - name: transaction_type
+          in: query
+          required: true
+          schema:
+            type: string
+            enum: [COLLECTION, DISBURSEMENT]
+            example: "COLLECTION"
+        - name: country
+          in: query
+          required: false
+          schema:
+            type: string
+            example: "ZM"
+      responses:
+        "200":
+          description: OK — Returns payment_providers list matching the query
+        "400":
+          description: Bad Request
+        "401":
+          description: Unauthorized
+        "422":
+          description: Unprocessable Entity
+
+  /collections/initialize:
+    post:
+      tags: [Collections & PRN]
+      summary: Step 1 — Initialize a Mobile Money or Card Collection (also mounted at /v1/collections/initialize)
+      description: |
+        Validates parameters, calculates transaction charges (respecting `charge_customer`),
+        generates `internal_reference` (`COOPAY...`), and returns HTTP `202 Accepted`.
+        When `require_confirmation` is `true` (default), dispatches a `transaction.charges` callback.
+        Pass `require_confirmation: false` for a single-step immediate collection.
+      parameters:
+        - $ref: "#/components/parameters/PublicKeyHeader"
+      responses:
+        "202":
+          description: Accepted — Returns internal_reference, merchant_reference, fee breakdown (and payment_url for 1-step Card)
+        "400":
+          description: Bad Request — Missing or malformed parameters
+        "401":
+          description: Unauthorized
+        "409":
+          description: Conflict — Duplicate merchant_reference
+        "422":
+          description: Unprocessable Entity — Invalid provider_code, amount out of limits, or MSISDN prefix mismatch
+
+  /collections/confirm:
+    post:
+      tags: [Collections & PRN]
+      summary: Step 2 — Confirm an initialized Collection by internal_reference (also at /v1/collections/confirm)
+      parameters:
+        - $ref: "#/components/parameters/PublicKeyHeader"
+      responses:
+        "202":
+          description: Accepted — Triggers Mobile Money prompt or returns hosted Card payment_url
+        "404":
+          description: Collection not found
+
+  /collections/collect-for-payment:
+    post:
+      tags: [Collections & PRN]
+      summary: Collect for Payment (ZRA / Government PRN pre-validation, collection & auto-settlement; also at /v1/collections/collect-for-payment)
+      parameters:
+        - $ref: "#/components/parameters/PublicKeyHeader"
+      responses:
+        "202":
+          description: Accepted — Pre-validates PRN (fires immediate payment.failed callback if invalid/expired/paid), otherwise collects funds and settles PRN with payment.completed callback
+
+  /collections/callbacks:
+    get:
+      tags: [Collections & PRN]
+      summary: Inspect all asynchronous collection & PRN callback dispatch logs (with hmac-signature & rsa-signature)
+      parameters:
+        - $ref: "#/components/parameters/PublicKeyHeader"
+        - $ref: "#/components/parameters/SecretKeyHeader"
+        - name: internal_reference
+          in: query
+          required: false
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Signed callback dispatch logs retrieved
+
+  /collections/{reference}:
+    get:
+      tags: [Collections & PRN]
+      summary: Retrieve collection status & fee breakdown by internal_reference or merchant_reference
+      parameters:
+        - $ref: "#/components/parameters/PublicKeyHeader"
+        - $ref: "#/components/parameters/SecretKeyHeader"
+        - name: reference
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Collection retrieved
+
+  /data/prn/{prn}:
+    get:
+      tags: [Collections & PRN]
+      summary: Pre-validate a Zambian ZRA / Government MDA Payment Registration Number (PRN)
+      parameters:
+        - $ref: "#/components/parameters/PublicKeyHeader"
+        - name: prn
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: PRN eligibility returned
+
+  /complete-payment/{internalReference}:
+    get:
+      tags: [Collections & PRN]
+      summary: Interactive Cooper Pay Hosted Card Checkout page (Sandbox simulator)
+      parameters:
+        - name: internalReference
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Hosted HTML checkout page
+    post:
+      tags: [Collections & PRN]
+      summary: Complete hosted card checkout (APPROVE, FAIL, or CANCEL) and generate signed redirect_url
+      parameters:
+        - name: internalReference
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: JSON completion response with signed_redirect_url (for application/json callers)
+        "302":
+          description: Redirects browser to redirect_url with merchant_reference, internal_reference, transaction_status, hmac_signature, and rsa_signature
+
+  /keys/cooperpay-sandbox.public.key.pem:
+    get:
+      tags: [Collections & PRN]
+      summary: Download Cooper Pay Sandbox RSA-2048 Public Key PEM for rsa-signature verification
+      responses:
+        "200":
+          description: X.509 Public Key PEM
+
+  /api/zra/tax-categories:
+    get:
+      tags: [ZRA Smart Invoice (VSDC)]
+      summary: Retrieve official ZRA Smart Invoice VAT categories (A 16%, B, C1-C3, D, E, RVAT) and payment/receipt codes
+      parameters:
+        - $ref: "#/components/parameters/ApiVersionHeader"
+      responses:
+        "200":
+          description: ZRA Smart Invoice code catalog retrieved
+
+  /api/zra/device/initialize:
+    post:
+      tags: [ZRA Smart Invoice (VSDC)]
+      summary: Initialize merchant branch VSDC device (calls ZRA /initializer/selectInitInfo and caches cmcKey, sdcId, mrcNo)
+      parameters:
+        - $ref: "#/components/parameters/ApiVersionHeader"
+        - $ref: "#/components/parameters/PublicKeyHeader"
+        - $ref: "#/components/parameters/SecretKeyHeader"
+      responses:
+        "200":
+          description: Branch VSDC device initialized
+
+  /api/zra/device:
+    get:
+      tags: [ZRA Smart Invoice (VSDC)]
+      summary: Retrieve branch VSDC device initialization state and invoice/receipt sequence counters
+      parameters:
+        - $ref: "#/components/parameters/ApiVersionHeader"
+        - $ref: "#/components/parameters/PublicKeyHeader"
+        - $ref: "#/components/parameters/SecretKeyHeader"
+      responses:
+        "200":
+          description: VSDC device status retrieved
+
+  /api/zra/invoices:
+    post:
+      tags: [ZRA Smart Invoice (VSDC)]
+      summary: Fiscalize a multi-line-item ZRA Smart Invoice (submits /trnsSales/saveSales with rcptTyCd=S)
+      parameters:
+        - $ref: "#/components/parameters/ApiVersionHeader"
+        - $ref: "#/components/parameters/PublicKeyHeader"
+        - $ref: "#/components/parameters/SecretKeyHeader"
+      responses:
+        "201":
+          description: Invoice fiscalized (or queued as PENDING_RETRY if VSDC offline)
+    get:
+      tags: [ZRA Smart Invoice (VSDC)]
+      summary: List ZRA fiscalized invoices and credit notes for the merchant account
+      parameters:
+        - $ref: "#/components/parameters/ApiVersionHeader"
+        - $ref: "#/components/parameters/PublicKeyHeader"
+        - $ref: "#/components/parameters/SecretKeyHeader"
+      responses:
+        "200":
+          description: ZRA invoices retrieved
+
+  /api/zra/invoices/{cisInvcNo}:
+    get:
+      tags: [ZRA Smart Invoice (VSDC)]
+      summary: Retrieve a single ZRA Smart Invoice including signed fields and raw VSDC JSON audit logs
+      parameters:
+        - $ref: "#/components/parameters/ApiVersionHeader"
+        - $ref: "#/components/parameters/PublicKeyHeader"
+        - $ref: "#/components/parameters/SecretKeyHeader"
+        - name: cisInvcNo
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: ZRA invoice retrieved
+
+  /api/zra/invoices/{cisInvcNo}/credit-note:
+    post:
+      tags: [ZRA Smart Invoice (VSDC)]
+      summary: Issue a linked ZRA Credit Note (rcptTyCd=R) referencing an existing sales invoice
+      parameters:
+        - $ref: "#/components/parameters/ApiVersionHeader"
+        - $ref: "#/components/parameters/PublicKeyHeader"
+        - $ref: "#/components/parameters/SecretKeyHeader"
+        - name: cisInvcNo
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "201":
+          description: Credit note fiscalized
+
+  /api/zra/invoices/retry-pending:
+    post:
+      tags: [ZRA Smart Invoice (VSDC)]
+      summary: Retry all offline-queued PENDING_RETRY ZRA invoices against the branch VSDC server
+      parameters:
+        - $ref: "#/components/parameters/ApiVersionHeader"
+        - $ref: "#/components/parameters/PublicKeyHeader"
+        - $ref: "#/components/parameters/SecretKeyHeader"
+      responses:
+        "200":
+          description: Pending retry batch summary returned

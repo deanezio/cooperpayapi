@@ -1,0 +1,1283 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Cooper Pay — Merchant Dashboard</title>
+  <style>
+    :root {
+      --orange: #f26522;
+      --orange-hover: #d95112;
+      --orange-deep: #c4440a;
+      --orange-soft: #fff2ea;
+      --orange-tint: #ffe4d1;
+      --orange-border: #f5cdb5;
+      --sidebar-bg: #ffffff;
+      --sidebar-active: #fff2ea;
+      --danger: #d93826;
+      --border: #f0dfd4;
+      --bg: #fffbf8;
+      --card: #ffffff;
+      --text: #1f1a17;
+      --muted: #6e625a;
+    }
+
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, Arial, sans-serif;
+      color: var(--text);
+      background: var(--bg);
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+    }
+
+    /* Top bar — Cooper Signature Orange & White */
+    .topbar {
+      height: 58px;
+      background: linear-gradient(135deg, var(--orange) 0%, #ff7c36 100%);
+      color: #ffffff;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0 22px;
+      position: sticky;
+      top: 0;
+      z-index: 30;
+      box-shadow: 0 2px 10px rgba(242, 101, 34, 0.22);
+    }
+    .topbar-left {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      font-size: 18px;
+      font-weight: 700;
+      letter-spacing: -0.2px;
+    }
+    .topbar-right {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      font-size: 13px;
+    }
+    .env-pill {
+      background: #ffffff;
+      color: var(--orange);
+      border: 1px solid rgba(255, 255, 255, 0.6);
+      padding: 4px 11px;
+      border-radius: 999px;
+      font-weight: 700;
+      letter-spacing: 0.4px;
+    }
+    .topbar a {
+      color: #ffffff;
+      text-decoration: none;
+      font-weight: 600;
+      padding: 5px 10px;
+      border-radius: 6px;
+      background: rgba(255, 255, 255, 0.16);
+    }
+    .topbar a:hover { background: rgba(255, 255, 255, 0.28); text-decoration: none; }
+
+    /* Shell */
+    .shell {
+      display: flex;
+      flex: 1;
+      min-height: calc(100vh - 58px);
+    }
+
+    /* Sidebar — Crisp White with Cooper Orange active accents */
+    .sidebar {
+      width: 248px;
+      background: var(--sidebar-bg);
+      color: var(--text);
+      padding-top: 14px;
+      flex-shrink: 0;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      border-right: 1px solid var(--border);
+    }
+    .nav-item {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      padding: 13px 20px;
+      cursor: pointer;
+      color: #4a403a;
+      border-left: 4px solid transparent;
+      font-size: 15px;
+      font-weight: 500;
+      transition: background 0.15s, color 0.15s;
+    }
+    .nav-item:hover { background: #fff7f2; color: var(--orange); }
+    .nav-item.active {
+      background: var(--sidebar-active);
+      color: var(--orange);
+      border-left-color: var(--orange);
+      font-weight: 700;
+    }
+    .sidebar-footer {
+      padding: 16px 20px;
+      font-size: 12px;
+      color: var(--muted);
+      border-top: 1px solid var(--border);
+      background: #fffaf6;
+    }
+
+    /* Main content */
+    .main {
+      flex: 1;
+      padding: 26px 32px;
+      overflow-x: auto;
+    }
+    .page-title {
+      font-size: 28px;
+      font-weight: 700;
+      margin: 0 0 20px 0;
+      color: var(--text);
+    }
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      box-shadow: 0 2px 8px rgba(242, 101, 34, 0.05);
+      margin-bottom: 22px;
+      overflow: hidden;
+    }
+    .card-body { padding: 20px; }
+    .section-banner {
+      background: linear-gradient(135deg, var(--orange) 0%, #ff7c36 100%);
+      color: #ffffff;
+      padding: 13px 20px;
+      font-size: 16px;
+      font-weight: 700;
+    }
+
+    /* Toolbar & inputs */
+    .toolbar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 10px;
+      margin-bottom: 16px;
+    }
+    .search-box {
+      display: flex;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      overflow: hidden;
+      background: #ffffff;
+      max-width: 420px;
+      flex: 1;
+    }
+    .search-box input {
+      border: none;
+      padding: 9px 12px;
+      flex: 1;
+      font-size: 14px;
+      outline: none;
+      color: var(--text);
+    }
+    .search-box button {
+      border: none;
+      border-left: 1px solid var(--border);
+      background: var(--orange-soft);
+      color: var(--orange);
+      padding: 0 16px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .search-box button:hover { background: var(--orange-tint); }
+
+    /* Tables */
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 14px;
+    }
+    th {
+      text-align: left;
+      padding: 12px 14px;
+      color: var(--orange-deep);
+      font-weight: 700;
+      border-bottom: 2px solid var(--orange-tint);
+      background: #fffaf6;
+    }
+    td {
+      padding: 13px 14px;
+      border-bottom: 1px solid #f4eae3;
+      vertical-align: middle;
+    }
+    tr:hover td { background: #fffaf6; }
+
+    .icon-btn {
+      width: 34px;
+      height: 34px;
+      border-radius: 7px;
+      border: 1px solid var(--orange-border);
+      background: #ffffff;
+      color: var(--orange);
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 16px;
+    }
+    .icon-btn:hover { background: var(--orange-soft); border-color: var(--orange); }
+
+    /* Form grid */
+    .grid-2 {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+      gap: 16px;
+    }
+    .field {
+      margin-bottom: 16px;
+    }
+    .field label {
+      display: block;
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--muted);
+      margin-bottom: 6px;
+      text-transform: uppercase;
+      letter-spacing: 0.3px;
+    }
+    .field input[type="text"],
+    .field input[type="url"],
+    .field select {
+      width: 100%;
+      padding: 11px 13px;
+      border: 1px solid #e6d4c8;
+      border-radius: 7px;
+      font-size: 14px;
+      color: var(--text);
+      background: #ffffff;
+    }
+    .field input:focus, .field select:focus {
+      outline: none;
+      border-color: var(--orange);
+      box-shadow: 0 0 0 3px rgba(242, 101, 34, 0.14);
+    }
+    .key-box {
+      border: 1px dashed var(--orange-border);
+      background: #fff9f5;
+      border-radius: 8px;
+      padding: 12px 14px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      word-break: break-all;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-size: 13px;
+    }
+    .radio-row {
+      display: flex;
+      align-items: center;
+      gap: 18px;
+      padding-top: 6px;
+      font-size: 14px;
+    }
+    .radio-row label {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      text-transform: none;
+      font-weight: 500;
+      color: var(--text);
+      margin: 0;
+      cursor: pointer;
+    }
+    input[type="checkbox"], input[type="radio"] {
+      accent-color: var(--orange);
+    }
+
+    /* Buttons — Cooper Orange & Crisp White */
+    .btn {
+      border: 1px solid transparent;
+      border-radius: 8px;
+      padding: 10px 18px;
+      font-size: 14px;
+      font-weight: 600;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      transition: background 0.15s, border-color 0.15s, opacity 0.15s, transform 0.05s;
+    }
+    .btn:active { transform: translateY(1px); }
+    .btn:disabled { opacity: 0.55; cursor: not-allowed; }
+    .btn-light {
+      background: #ffffff;
+      color: var(--orange);
+      border-color: var(--orange-border);
+    }
+    .btn-light:hover { background: var(--orange-soft); border-color: var(--orange); }
+    .btn-green { background: var(--orange); color: #ffffff; }
+    .btn-green:hover { background: var(--orange-hover); }
+    .btn-amber {
+      background: #ffffff;
+      color: var(--orange-deep);
+      border: 2px solid var(--orange);
+    }
+    .btn-amber:hover { background: var(--orange-soft); }
+    .btn-navy { background: var(--orange); color: #ffffff; }
+    .btn-navy:hover { background: var(--orange-hover); }
+    .btn-danger { background: var(--danger); color: #ffffff; }
+    .btn-danger:hover { opacity: 0.92; }
+    .btn-sm { padding: 6px 11px; font-size: 12px; border-radius: 6px; }
+
+    .actions-bar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 12px;
+      margin-top: 22px;
+      padding-top: 16px;
+      border-top: 1px solid #f4eae3;
+    }
+
+    /* Badges & Alerts */
+    .badge {
+      display: inline-block;
+      padding: 3px 10px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 600;
+    }
+    .badge-ok { background: #e8f7ed; color: #166534; }
+    .badge-warn { background: #fff2e0; color: #b44b09; }
+    .badge-err { background: #fde8e4; color: #a92813; }
+    .badge-info { background: var(--orange-soft); color: var(--orange-deep); }
+
+    .toast {
+      position: fixed;
+      right: 22px;
+      bottom: 22px;
+      background: var(--orange);
+      color: #ffffff;
+      padding: 12px 18px;
+      border-radius: 8px;
+      box-shadow: 0 8px 24px rgba(242, 101, 34, 0.32);
+      z-index: 100;
+      font-size: 14px;
+      font-weight: 600;
+      display: none;
+    }
+
+    /* Modals */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(31, 20, 14, 0.52);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      z-index: 60;
+      padding: 16px;
+    }
+    .modal-backdrop.open { display: flex; }
+    .modal {
+      background: #ffffff;
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      width: 100%;
+      max-width: 640px;
+      box-shadow: 0 18px 50px rgba(31, 20, 14, 0.22);
+      overflow: hidden;
+    }
+    .modal-header {
+      padding: 16px 22px;
+      border-bottom: 1px solid var(--border);
+      background: #fffaf6;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+    .modal-header h3 { margin: 0; font-size: 19px; font-weight: 700; color: var(--orange-deep); }
+    .modal-body { padding: 22px; }
+    .modal-footer {
+      padding: 14px 22px;
+      border-top: 1px solid var(--border);
+      display: flex;
+      justify-content: flex-end;
+      gap: 10px;
+      background: #fffaf6;
+    }
+    .secret-warning-banner {
+      background: var(--orange);
+      color: #ffffff;
+      font-weight: 700;
+      text-align: center;
+      padding: 14px 18px;
+      border-radius: 8px;
+      margin: 18px 0 8px 0;
+      font-size: 15px;
+      line-height: 1.45;
+    }
+    .muted { color: var(--muted); font-size: 13px; }
+    .hidden { display: none !important; }
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <div class="topbar-left">
+      <span>&#9776;</span>
+      <span>Cooper Pay &mdash; Merchant Dashboard</span>
+    </div>
+    <div class="topbar-right">
+      <span id="envPill" class="env-pill">SANDBOX</span>
+      <a href="/docs" target="_blank">Swagger API Docs</a>
+    </div>
+  </header>
+
+  <div class="shell">
+    <aside class="sidebar">
+      <nav>
+        <div class="nav-item" id="nav-home" onclick="navigate('home')">
+          <span>&#127968;</span><span>Home</span>
+        </div>
+        <div class="nav-item active" id="nav-profile" onclick="navigate('profile')">
+          <span>&#9638;</span><span>Merchant Profile</span>
+        </div>
+        <div class="nav-item" id="nav-transactions" onclick="navigate('transactions')">
+          <span>&#8801;</span><span>Transaction Requests</span>
+        </div>
+      </nav>
+      <div class="sidebar-footer">
+        Cooper Pay Zambia &bull; Release 1.0<br />
+        ZRA Smart Invoice Ready
+      </div>
+    </aside>
+
+    <main class="main">
+      <!-- HOME VIEW -->
+      <section id="view-home" class="hidden">
+        <h1 class="page-title">Welcome to Cooper Pay Merchant Dashboard</h1>
+        <div class="card">
+          <div class="card-body">
+            <p style="margin-top: 0;">
+              Manage your Zambian merchant profiles, multi-channel accounts (such as <strong>Mobile App</strong>, <strong>Web Store</strong>, and <strong>Retail POS</strong>), ZRA Smart Invoice VSDC branch settings, and API credentials (<code>public-key</code>, <code>signing-key</code>, and strongly hashed <code>secret-key</code>).
+            </p>
+            <div style="display:flex; flex-wrap:wrap; gap:12px; margin-top:16px;">
+              <button class="btn btn-navy" onclick="navigate('profile')">Open Merchant Profile</button>
+              <button class="btn btn-green" onclick="seedSandboxDemoMerchant()">Seed Demo: Acme Commerce Zambia (Sandbox Approved)</button>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- STEP 1 & 2: MERCHANT PROFILE LIST -->
+      <section id="view-profile">
+        <h1 class="page-title">Merchant Profile</h1>
+        <div class="card">
+          <div class="card-body">
+            <div class="toolbar">
+              <div class="search-box">
+                <input id="merchantSearchInput" aria-label="Search merchants" type="text" placeholder="Search legal name, TPIN, email, or code..." />
+                <button onclick="loadMerchants()">Go</button>
+              </div>
+              <button class="btn btn-light" onclick="loadMerchants()">Refresh</button>
+              <button class="btn btn-green" onclick="seedSandboxDemoMerchant()">+ Seed Demo Merchant</button>
+            </div>
+
+            <div style="overflow-x:auto;">
+              <table>
+                <thead>
+                  <tr>
+                    <th style="width:70px;">Edit</th>
+                    <th>Legal Name</th>
+                    <th>Email Address</th>
+                    <th>Phone Number</th>
+                    <th>Contact Person</th>
+                    <th>ZRA TPIN</th>
+                    <th>Is Email Verified</th>
+                    <th>Status</th>
+                  </tr>
+                </thead>
+                <tbody id="merchantTableBody">
+                  <tr><td colspan="8" class="muted">Loading merchants...</td></tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- STEP 3: PROFILE DETAILS & MERCHANT ACCOUNTS -->
+      <section id="view-profile-details" class="hidden">
+        <h1 class="page-title">Profile Details</h1>
+        <div class="card">
+          <div class="card-body">
+            <button class="btn btn-light" onclick="navigate('profile')">Close</button>
+            <div id="profileMetaGrid" class="grid-2" style="margin-top:18px;"></div>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="section-banner">Merchant Accounts</div>
+          <div class="card-body">
+            <div style="overflow-x:auto;">
+              <table>
+                <thead>
+                  <tr>
+                    <th style="width:70px;">Edit</th>
+                    <th>Merchant Account Type</th>
+                    <th>Account Name</th>
+                    <th>Contact Email</th>
+                    <th>ZRA Branch (bhfId)</th>
+                    <th>Smart Invoice</th>
+                    <th>Active</th>
+                  </tr>
+                </thead>
+                <tbody id="accountsTableBody"></tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- STEP 4: ACCOUNT DETAILS -->
+      <section id="view-account-details" class="hidden">
+        <h1 class="page-title">Account Details</h1>
+        <div class="card">
+          <div class="card-body">
+            <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px; margin-bottom:18px;">
+              <div>
+                <strong id="accHeadingName" style="font-size:18px;"></strong>
+                <span id="accHeadingCode" class="badge badge-info" style="margin-left:8px;"></span>
+              </div>
+              <div style="display:flex; align-items:center; gap:8px;">
+                <label class="muted" for="credEnvSelect">Credential Environment:</label>
+                <select id="credEnvSelect" onchange="renderSelectedAccountCredentials()" style="padding:6px 10px; border-radius:6px; border:1px solid #cfd6e3;">
+                  <option value="SANDBOX">SANDBOX</option>
+                  <option value="PRODUCTION">PRODUCTION</option>
+                </select>
+              </div>
+            </div>
+
+            <div class="grid-2">
+              <div class="field">
+                <label>Public Key</label>
+                <div class="key-box">
+                  <span id="accPublicKey">&mdash;</span>
+                  <button class="btn btn-light btn-sm" onclick="copyText(document.getElementById('accPublicKey').textContent, 'Public Key')">Copy</button>
+                </div>
+              </div>
+              <div class="field">
+                <label>Signing Key (HMAC-SHA256 Callbacks)</label>
+                <div class="key-box">
+                  <span id="accSigningKey">&mdash;</span>
+                  <button class="btn btn-light btn-sm" onclick="copyText(document.getElementById('accSigningKey').textContent, 'Signing Key')">Copy</button>
+                </div>
+              </div>
+            </div>
+
+            <div class="grid-2" style="margin-top:8px;">
+              <div class="field">
+                <label for="accIpWhitelist">IP Whitelist (comma-separated IPv4/IPv6 or CIDR)</label>
+                <input id="accIpWhitelist" type="text" placeholder="e.g. 127.0.0.1, 41.72.99.0/24" />
+              </div>
+
+              <div class="grid-2" style="gap:10px;">
+                <div class="field">
+                  <label>Is Active</label>
+                  <div class="radio-row">
+                    <label><input type="radio" name="accActive" value="true" /> Yes</label>
+                    <label><input type="radio" name="accActive" value="false" /> No</label>
+                  </div>
+                </div>
+                <div class="field">
+                  <label>Is Approved</label>
+                  <div class="radio-row">
+                    <label><input type="radio" name="accApproved" value="true" disabled /> Yes</label>
+                    <label><input type="radio" name="accApproved" value="false" disabled /> No</label>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <div class="field">
+              <label for="accCallbackUrl">Callback URL</label>
+              <input id="accCallbackUrl" type="url" placeholder="https://api.acmecommerce.co.zm/webhooks/cooper-pay" />
+            </div>
+
+            <div class="field">
+              <label for="accServiceNotifUrl">Service Payment Notifications URL</label>
+              <input id="accServiceNotifUrl" type="url" placeholder="https://api.acmecommerce.co.zm/webhooks/service-payments" />
+            </div>
+
+            <div class="grid-2">
+              <div class="field">
+                <label for="accCountryCode">Supported Country</label>
+                <select id="accCountryCode">
+                  <option value="ZM">ZM &mdash; Zambia (ZMW / USD)</option>
+                </select>
+              </div>
+              <div class="field">
+                <label>Enabled Transaction Methods</label>
+                <div class="radio-row">
+                  <label><input type="checkbox" name="accMethod" value="MOBILE_MONEY" /> Mobile_Money</label>
+                  <label><input type="checkbox" name="accMethod" value="BANK_CARD" /> Bank_Card</label>
+                </div>
+              </div>
+            </div>
+
+            <div class="grid-2">
+              <div class="field">
+                <label>Enabled Transaction Types</label>
+                <div class="radio-row">
+                  <label><input type="checkbox" name="accTxnType" value="COLLECTION" /> Collection</label>
+                  <label><input type="checkbox" name="accTxnType" value="DISBURSEMENT" /> Disbursement</label>
+                  <label><input type="checkbox" name="accTxnType" value="REFUND" /> Refund</label>
+                </div>
+              </div>
+              <div class="field">
+                <label>Enabled Currencies</label>
+                <div class="radio-row">
+                  <label><input type="checkbox" name="accCurrency" value="ZMW" /> ZMW</label>
+                  <label><input type="checkbox" name="accCurrency" value="USD" /> USD</label>
+                </div>
+              </div>
+            </div>
+
+            <div class="grid-2">
+              <div class="field">
+                <label for="accBhfId">ZRA Smart Invoice Branch ID (bhfId)</label>
+                <input id="accBhfId" type="text" maxlength="3" placeholder="000" />
+              </div>
+              <div class="field">
+                <label for="accDvcSrlNo">ZRA VSDC Device Serial Number (dvcSrlNo)</label>
+                <input id="accDvcSrlNo" type="text" maxlength="100" placeholder="ZRA-VSDC-ACME-0001" />
+              </div>
+            </div>
+
+            <div class="field">
+              <label>ZRA Smart Invoice Auto-Fiscalization</label>
+              <div class="radio-row">
+                <label><input type="radio" name="accSmartInvoice" value="true" /> Enabled</label>
+                <label><input type="radio" name="accSmartInvoice" value="false" /> Disabled</label>
+              </div>
+            </div>
+
+            <div class="actions-bar">
+              <button class="btn btn-light" onclick="openProfileDetails(state.currentMerchant.id)">Close</button>
+              <button class="btn btn-green" onclick="openGenerateAllKeysModal()">Generate New Keys</button>
+              <button class="btn btn-amber" onclick="openGenerateSecretKeyModal()">Generate New Secret Key</button>
+              <button class="btn btn-navy" onclick="applyAccountChanges()">Apply Changes</button>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- TRANSACTION REQUESTS PLACEHOLDER -->
+      <section id="view-transactions" class="hidden">
+        <h1 class="page-title">Transaction Requests</h1>
+        <div class="card">
+          <div class="card-body">
+            <p class="muted" style="margin:0;">
+              Mobile Money (MTN MoMo ZM, Airtel Money ZM, Zamtel Kwacha), Visa/Mastercard requests, callbacks, and ZRA Smart Invoice fiscal receipts will appear here as we add the Payments modules.
+            </p>
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <!-- STEP 5 & 6 MODAL: UPDATE SECRET KEY / GENERATE NEW KEYS -->
+  <div id="keyModalBackdrop" class="modal-backdrop">
+    <div class="modal">
+      <div class="modal-header">
+        <h3 id="keyModalTitle">Update Secret Key</h3>
+        <button class="icon-btn" onclick="attemptCloseKeyModal()" title="Close">&times;</button>
+      </div>
+      <div class="modal-body" id="keyModalBody"></div>
+      <div class="modal-footer" id="keyModalFooter"></div>
+    </div>
+  </div>
+
+  <!-- STEP 5b MODAL: CONFIRM OVERWRITE BEFORE GENERATING ALL NEW KEYS -->
+  <div id="confirmGenerateAllBackdrop" class="modal-backdrop" style="z-index: 70;">
+    <div class="modal" style="max-width:480px;">
+      <div class="modal-body" style="display:flex; gap:16px; align-items:flex-start; padding:24px;">
+        <div style="width:38px; height:38px; border-radius:50%; background:#f26522; color:#fff; display:flex; align-items:center; justify-content:center; font-size:20px; font-weight:700; flex-shrink:0;">i</div>
+        <p style="margin:0; line-height:1.55; font-size:15px;">
+          You are about to generate a <strong>New Public Key, Signing Key, and Secret Key</strong>. Your previous keys will be overwritten. Proceed?
+        </p>
+      </div>
+      <div class="modal-footer">
+        <button class="btn btn-light" onclick="cancelConfirmGenerateAll()">Cancel</button>
+        <button class="btn btn-navy" id="confirmGenerateAllBtn" onclick="confirmAndExecuteGenerateAllKeys()">Generate a set of New Keys</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- STEP 6 / 7 MODAL: CONFIRM SECRET KEY SAVED BEFORE CLOSING -->
+  <div id="confirmCloseBackdrop" class="modal-backdrop" style="z-index: 70;">
+    <div class="modal" style="max-width:480px;">
+      <div class="modal-body" style="display:flex; gap:16px; align-items:flex-start; padding:24px;">
+        <div style="width:38px; height:38px; border-radius:8px; background:#f26522; color:#fff; display:flex; align-items:center; justify-content:center; font-size:22px; font-weight:800; flex-shrink:0;">&#9888;</div>
+        <p id="confirmCloseMessage" style="margin:0; line-height:1.55; font-size:15px;">
+          Confirm that you have saved the Secret Key safely. You will not be able to copy it after this action. Proceed?
+        </p>
+      </div>
+      <div class="modal-footer">
+        <button class="btn btn-light" onclick="cancelConfirmClose()">Cancel</button>
+        <button class="btn btn-navy" id="confirmCloseActionBtn" onclick="confirmCloseSecretModal()">Close, I have saved my Keys</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="toast" class="toast"></div>
+
+  <script>
+    const API_HEADERS = {
+      'Content-Type': 'application/json',
+      'x-api-version': '1'
+    };
+
+    const state = {
+      merchants: [],
+      currentMerchant: null,
+      currentAccount: null,
+      modalMode: null, // 'secret-only' | 'all-keys'
+      secretDisplayed: false,
+      lastGeneratedResult: null
+    };
+
+    function showToast(msg) {
+      const el = document.getElementById('toast');
+      el.textContent = msg;
+      el.style.display = 'block';
+      clearTimeout(window.__toastTimer);
+      window.__toastTimer = setTimeout(() => { el.style.display = 'none'; }, 3600);
+    }
+
+    function escapeHtml(val) {
+      return String(val ?? '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;');
+    }
+
+    async function copyText(text, label) {
+      if (!text || text === '—') return;
+      try {
+        await navigator.clipboard.writeText(text);
+        showToast(label + ' copied to clipboard.');
+      } catch {
+        showToast('Select and copy the ' + label + ' manually.');
+      }
+    }
+
+    function navigate(section) {
+      ['home', 'profile', 'profile-details', 'account-details', 'transactions'].forEach(id => {
+        document.getElementById('view-' + id).classList.add('hidden');
+      });
+      document.querySelectorAll('.nav-item').forEach(el => el.classList.remove('active'));
+
+      if (section === 'home') {
+        document.getElementById('view-home').classList.remove('hidden');
+        document.getElementById('nav-home').classList.add('active');
+      } else if (section === 'profile') {
+        document.getElementById('view-profile').classList.remove('hidden');
+        document.getElementById('nav-profile').classList.add('active');
+        loadMerchants();
+      } else if (section === 'profile-details') {
+        document.getElementById('view-profile-details').classList.remove('hidden');
+        document.getElementById('nav-profile').classList.add('active');
+      } else if (section === 'account-details') {
+        document.getElementById('view-account-details').classList.remove('hidden');
+        document.getElementById('nav-profile').classList.add('active');
+      } else if (section === 'transactions') {
+        document.getElementById('view-transactions').classList.remove('hidden');
+        document.getElementById('nav-transactions').classList.add('active');
+      }
+    }
+
+    async function loadHealth() {
+      try {
+        const res = await fetch('/health');
+        const json = await res.json();
+        if (json.data && json.data.environment) {
+          document.getElementById('envPill').textContent = json.data.environment;
+        }
+      } catch {}
+    }
+
+    async function loadMerchants() {
+      const search = document.getElementById('merchantSearchInput').value.trim();
+      const url = search ? `/api/merchants?search=${encodeURIComponent(search)}` : '/api/merchants';
+      const tbody = document.getElementById('merchantTableBody');
+      tbody.innerHTML = '<tr><td colspan="8" class="muted">Loading merchants...</td></tr>';
+
+      try {
+        const res = await fetch(url, { headers: API_HEADERS });
+        const json = await res.json();
+        if (!res.ok) throw new Error(json.message || 'Failed to load merchants');
+        state.merchants = json.data || [];
+
+        if (state.merchants.length === 0) {
+          tbody.innerHTML = '<tr><td colspan="8" class="muted">No merchants registered yet. Click <strong>+ Seed Demo Merchant</strong> above to test immediately.</td></tr>';
+          return;
+        }
+
+        tbody.innerHTML = state.merchants.map(m => `
+          <tr>
+            <td>
+              <button class="icon-btn" title="View Profile Details" onclick="openProfileDetails('${escapeHtml(m.id)}')">&#9998;</button>
+            </td>
+            <td><strong>${escapeHtml(m.businessName)}</strong><div class="muted">${escapeHtml(m.merchantCode)}</div></td>
+            <td>${escapeHtml(m.contactEmail)}</td>
+            <td>${escapeHtml(m.contactPhone)}</td>
+            <td>${escapeHtml(m.contactFullName)}</td>
+            <td><code>${escapeHtml(m.zraTpin)}</code></td>
+            <td>${m.emailVerified ? 'Yes' : 'No'}</td>
+            <td><span class="badge ${statusBadgeClass(m.status)}">${escapeHtml(m.status)}</span></td>
+          </tr>
+        `).join('');
+      } catch (err) {
+        tbody.innerHTML = `<tr><td colspan="8" style="color:#a92813;">${escapeHtml(err.message)}</td></tr>`;
+      }
+    }
+
+    function statusBadgeClass(status) {
+      if (status === 'APPROVED_LIVE' || status === 'SANDBOX_APPROVED') return 'badge-ok';
+      if (status === 'REJECTED' || status === 'SUSPENDED') return 'badge-err';
+      return 'badge-warn';
+    }
+
+    async function openProfileDetails(merchantId) {
+      try {
+        const res = await fetch(`/api/merchants/${encodeURIComponent(merchantId)}`, { headers: API_HEADERS });
+        const json = await res.json();
+        if (!res.ok) throw new Error(json.message || 'Failed to load merchant profile');
+        state.currentMerchant = json.data;
+        renderProfileDetails();
+        navigate('profile-details');
+      } catch (err) {
+        showToast(err.message);
+      }
+    }
+
+    function renderProfileDetails() {
+      const m = state.currentMerchant;
+      document.getElementById('profileMetaGrid').innerHTML = `
+        <div><div class="muted">Legal Name</div><strong>${escapeHtml(m.businessName)}</strong> (${escapeHtml(m.merchantCode)})</div>
+        <div><div class="muted">ZRA TPIN &amp; Smart Invoice</div><code>${escapeHtml(m.zraTpin)}</code> &bull; ${m.zraSmartInvoice.enabled ? 'Smart Invoice Enabled' : 'Standard'}</div>
+        <div><div class="muted">Primary Contact</div>${escapeHtml(m.contactFullName)} &bull; ${escapeHtml(m.contactEmail)} &bull; ${escapeHtml(m.contactPhone)}</div>
+        <div><div class="muted">Onboarding Status</div><span class="badge ${statusBadgeClass(m.status)}">${escapeHtml(m.status)}</span></div>
+      `;
+
+      const tbody = document.getElementById('accountsTableBody');
+      tbody.innerHTML = (m.accounts || []).map(acc => `
+        <tr>
+          <td>
+            <button class="icon-btn" title="Edit Account Details" onclick="openAccountDetails('${escapeHtml(acc.id)}')">&#9998;</button>
+          </td>
+          <td>${escapeHtml(acc.channelType.replace(/_/g, ' '))}</td>
+          <td><strong>${escapeHtml(acc.accountName)}</strong><div class="muted">${escapeHtml(acc.accountCode)}</div></td>
+          <td>${escapeHtml(m.contactEmail)}</td>
+          <td><code>${escapeHtml(acc.zraBranchId)}</code></td>
+          <td>${acc.smartInvoiceEnabled ? '<span class="badge badge-ok">Enabled</span>' : '<span class="badge badge-warn">Off</span>'}</td>
+          <td>${acc.active ? 'Yes' : 'No'}</td>
+        </tr>
+      `).join('');
+    }
+
+    function openAccountDetails(accountId) {
+      const m = state.currentMerchant;
+      const acc = (m.accounts || []).find(a => a.id === accountId);
+      if (!acc) return;
+      state.currentAccount = acc;
+
+      document.getElementById('accHeadingName').textContent = acc.accountName;
+      document.getElementById('accHeadingCode').textContent = acc.accountCode;
+      document.getElementById('accIpWhitelist').value = acc.ipWhitelist || '';
+      document.getElementById('accCallbackUrl').value = acc.callbackUrl || '';
+      document.getElementById('accServiceNotifUrl').value = acc.servicePaymentNotificationsUrl || '';
+      document.getElementById('accBhfId').value = acc.zraBranchId || '000';
+      document.getElementById('accDvcSrlNo').value = acc.zraDeviceSerialNo || '';
+
+      document.getElementById('accCountryCode').value = acc.countryCode || 'ZM';
+      setCheckboxes('accMethod', acc.enabledTransactionMethods || ['MOBILE_MONEY', 'BANK_CARD']);
+      setCheckboxes('accTxnType', acc.enabledTransactionTypes || ['COLLECTION']);
+      setCheckboxes('accCurrency', acc.enabledCurrencies || ['ZMW']);
+
+      setRadio('accActive', String(acc.active));
+      setRadio('accApproved', String(acc.approved));
+      setRadio('accSmartInvoice', String(acc.smartInvoiceEnabled));
+
+      renderSelectedAccountCredentials();
+      navigate('account-details');
+    }
+
+    function setCheckboxes(name, selectedValues) {
+      const set = new Set(selectedValues || []);
+      document.querySelectorAll(`input[name="${name}"]`).forEach(el => {
+        el.checked = set.has(el.value);
+      });
+    }
+
+    function getCheckedValues(name) {
+      return Array.from(document.querySelectorAll(`input[name="${name}"]:checked`)).map(el => el.value);
+    }
+
+    function setRadio(name, value) {
+      document.querySelectorAll(`input[name="${name}"]`).forEach(el => {
+        el.checked = (el.value === value);
+      });
+    }
+
+    function getRadioBool(name) {
+      const checked = document.querySelector(`input[name="${name}"]:checked`);
+      return checked ? checked.value === 'true' : false;
+    }
+
+    function renderSelectedAccountCredentials() {
+      const env = document.getElementById('credEnvSelect').value;
+      const creds = (state.currentMerchant.credentials || []).filter(
+        c => c.accountId === state.currentAccount.id && c.environment === env && c.status === 'ACTIVE'
+      );
+      const active = creds[creds.length - 1];
+      document.getElementById('accPublicKey').textContent = active ? active.publicKey : 'Not provisioned for ' + env;
+      document.getElementById('accSigningKey').textContent = active ? active.signingKey : 'Not provisioned for ' + env;
+    }
+
+    async function applyAccountChanges() {
+      const m = state.currentMerchant;
+      const acc = state.currentAccount;
+      const payload = {
+        countryCode: document.getElementById('accCountryCode').value,
+        callbackUrl: document.getElementById('accCallbackUrl').value.trim(),
+        servicePaymentNotificationsUrl: document.getElementById('accServiceNotifUrl').value.trim(),
+        ipWhitelist: document.getElementById('accIpWhitelist').value.trim(),
+        enabledTransactionMethods: getCheckedValues('accMethod'),
+        enabledTransactionTypes: getCheckedValues('accTxnType'),
+        enabledCurrencies: getCheckedValues('accCurrency'),
+        active: getRadioBool('accActive'),
+        zraBranchId: document.getElementById('accBhfId').value.trim(),
+        zraDeviceSerialNo: document.getElementById('accDvcSrlNo').value.trim(),
+        smartInvoiceEnabled: getRadioBool('accSmartInvoice')
+      };
+
+      try {
+        const res = await fetch(`/api/merchants/${encodeURIComponent(m.id)}/accounts/${encodeURIComponent(acc.id)}`, {
+          method: 'PATCH',
+          headers: API_HEADERS,
+          body: JSON.stringify(payload)
+        });
+        const json = await res.json();
+        if (!res.ok) {
+          const detail = (json.errors || []).map(e => `${e.field}: ${e.message}`).join(' | ');
+          throw new Error(detail || json.message || 'Failed to save changes');
+        }
+        showToast('Account changes applied successfully.');
+        await refreshCurrentAccount();
+      } catch (err) {
+        showToast('Error: ' + err.message);
+      }
+    }
+
+    async function refreshCurrentAccount() {
+      const merchantId = state.currentMerchant.id;
+      const accountId = state.currentAccount.id;
+      const res = await fetch(`/api/merchants/${encodeURIComponent(merchantId)}`, { headers: API_HEADERS });
+      const json = await res.json();
+      if (res.ok && json.data) {
+        state.currentMerchant = json.data;
+        state.currentAccount = state.currentMerchant.accounts.find(a => a.id === accountId);
+        renderSelectedAccountCredentials();
+      }
+    }
+
+    /* STEP 4 -> 5: Generate New Secret Key Modal */
+    function openGenerateSecretKeyModal() {
+      const env = document.getElementById('credEnvSelect').value;
+      state.modalMode = 'secret-only';
+      state.secretDisplayed = false;
+      state.lastGeneratedResult = null;
+
+      document.getElementById('keyModalTitle').textContent = 'Update Secret Key';
+      document.getElementById('keyModalBody').innerHTML = `
+        <p style="margin-top:0; line-height:1.5;">
+          Generate a new <strong>Secret Key</strong> for <strong>${escapeHtml(state.currentAccount.accountName)}</strong> (<code>${escapeHtml(env)}</code>).
+        </p>
+        <p class="muted">
+          Your existing <strong>Public Key</strong> and <strong>Signing Key</strong> will remain unchanged. Any previous Secret Key will stop working immediately.
+        </p>
+      `;
+      document.getElementById('keyModalFooter').innerHTML = `
+        <button class="btn btn-light" onclick="closeKeyModalImmediately()">Cancel</button>
+        <button class="btn btn-amber" id="requestSecretBtn" onclick="executeGenerateSecretKey('${escapeHtml(env)}')">Request New Secret Key</button>
+      `;
+      document.getElementById('keyModalBackdrop').classList.add('open');
+    }
+
+    /* STEP 5 -> 6: Request New Secret Key API Call */
+    async function executeGenerateSecretKey(env) {
+      const btn = document.getElementById('requestSecretBtn');
+      btn.disabled = true;
+      btn.textContent = 'Generating...';
+
+      try {
+        const m = state.currentMerchant;
+        const acc = state.currentAccount;
+        const res = await fetch(`/api/merchants/${encodeURIComponent(m.id)}/accounts/${encodeURIComponent(acc.id)}/credentials/generate-secret-key`, {
+          method: 'POST',
+          headers: API_HEADERS,
+          body: JSON.stringify({ environment: env })
+        });
+        const json = await res.json();
+        if (!res.ok) throw new Error(json.message || 'Could not generate secret key');
+
+        const data = json.data;
+        state.secretDisplayed = true;
+        state.lastGeneratedResult = data;
+
+        document.getElementById('keyModalTitle').textContent = 'Update Secret Key';
+        document.getElementById('keyModalBody').innerHTML = `
+          <div class="muted">Message</div>
+          <div style="font-size:19px; font-weight:700; margin:6px 0 18px 0;">Request completed successfully!</div>
+          <div class="field">
+            <label>Your new secret key is</label>
+            <div class="key-box">
+              <span id="revealedSecretValue">${escapeHtml(data.secretKey)}</span>
+              <button class="btn btn-navy btn-sm" onclick="copyText('${escapeHtml(data.secretKey)}', 'Secret Key')">Copy</button>
+            </div>
+          </div>
+          <div class="secret-warning-banner">
+            Copy and safely store the Secret Key. You will not be able to access it again after closing this page!
+          </div>
+        `;
+        document.getElementById('keyModalFooter').innerHTML = `
+          <button class="btn btn-danger" onclick="attemptCloseKeyModal()">Close</button>
+        `;
+        await refreshCurrentAccount();
+      } catch (err) {
+        showToast('Error: ' + err.message);
+        btn.disabled = false;
+        btn.textContent = 'Request New Secret Key';
+      }
+    }
+
+    /* Generate New Keys (All 3) Modal — Steps 4, 5 & 6 */
+    function openGenerateAllKeysModal() {
+      const env = document.getElementById('credEnvSelect').value;
+      state.modalMode = 'all-keys';
+      state.secretDisplayed = false;
+      state.lastGeneratedResult = null;
+      state.pendingGenerateEnv = env;
+
+      document.getElementById('keyModalTitle').textContent = 'Generate Keys';
+      document.getElementById('keyModalBody').innerHTML = `
+        <p style="margin-top:0; line-height:1.5;">
+          Generate a fresh set of <strong>Public Key, Signing Key, and Secret Key</strong> for <strong>${escapeHtml(state.currentAccount.accountName)}</strong> (<code>${escapeHtml(env)}</code>).
+        </p>
+        <p class="muted">
+          All existing credentials for this account in <strong>${escapeHtml(env)}</strong> will be revoked and replaced immediately. Recommended periodically or after external agency handovers.
+        </p>
+      `;
+      document.getElementById('keyModalFooter').innerHTML = `
+        <button class="btn btn-light" onclick="closeKeyModalImmediately()">Cancel</button>
+        <button class="btn btn-green" id="requestAllKeysBtn" onclick="openConfirmGenerateAllModal()">Generate a set of New Keys</button>
+      `;
+      document.getElementById('keyModalBackdrop').classList.add('open');
+    }
+
+    function openConfirmGenerateAllModal() {
+      document.getElementById('confirmGenerateAllBackdrop').classList.add('open');
+    }
+
+    function cancelConfirmGenerateAll() {
+      document.getElementById('confirmGenerateAllBackdrop').classList.remove('open');
+    }
+
+    async function confirmAndExecuteGenerateAllKeys() {
+      const confirmBtn = document.getElementById('confirmGenerateAllBtn');
+      confirmBtn.disabled = true;
+      confirmBtn.textContent = 'Generating...';
+      const env = state.pendingGenerateEnv || document.getElementById('credEnvSelect').value;
+
+      try {
+        const m = state.currentMerchant;
+        const acc = state.currentAccount;
+        const res = await fetch(`/api/merchants/${encodeURIComponent(m.id)}/accounts/${encodeURIComponent(acc.id)}/credentials/generate-new-keys`, {
+          method: 'POST',
+          headers: API_HEADERS,
+          body: JSON.stringify({ environment: env })
+        });
+        const json = await res.json();
+        if (!res.ok) throw new Error(json.message || 'Could not generate new keys');
+
+        const data = json.data;
+        state.secretDisplayed = true;
+        state.lastGeneratedResult = data;
+        document.getElementById('confirmGenerateAllBackdrop').classList.remove('open');
+
+        document.getElementById('keyModalTitle').textContent = 'Generate Keys';
+        document.getElementById('keyModalBody').innerHTML = `
+          <div class="muted">Message</div>
+          <div style="font-size:19px; font-weight:700; margin:6px 0 16px 0;">Request completed successfully!</div>
+          <div class="grid-2">
+            <div class="field">
+              <label>Signing Key</label>
+              <div class="key-box"><span>${escapeHtml(data.signingKey)}</span><button class="btn btn-light btn-sm" onclick="copyText('${escapeHtml(data.signingKey)}', 'Signing Key')">Copy</button></div>
+            </div>
+            <div class="field">
+              <label>Public Key</label>
+              <div class="key-box"><span>${escapeHtml(data.publicKey)}</span><button class="btn btn-light btn-sm" onclick="copyText('${escapeHtml(data.publicKey)}', 'Public Key')">Copy</button></div>
+            </div>
+          </div>
+          <div class="field">
+            <label>Secret Key</label>
+            <div class="key-box"><span id="revealedSecretValue">${escapeHtml(data.secretKey)}</span><button class="btn btn-navy btn-sm" onclick="copyText('${escapeHtml(data.secretKey)}', 'Secret Key')">Copy</button></div>
+          </div>
+          <div style="display:flex; justify-content:flex-end; margin-bottom:6px;">
+            <button class="btn btn-light btn-sm" onclick="copyAllGeneratedKeys()">Copy All Keys (Public, Secret &amp; Signing)</button>
+          </div>
+          <div class="secret-warning-banner">
+            Copy and safely store the Secret Key. You will not be able to access it after closing this page!
+          </div>
+        `;
+        document.getElementById('keyModalFooter').innerHTML = `
+          <button class="btn btn-danger" onclick="attemptCloseKeyModal()">Close, I have saved my Keys</button>
+        `;
+        await refreshCurrentAccount();
+      } catch (err) {
+        document.getElementById('confirmGenerateAllBackdrop').classList.remove('open');
+        showToast('Error: ' + err.message);
+      } finally {
+        confirmBtn.disabled = false;
+        confirmBtn.textContent = 'Generate a set of New Keys';
+      }
+    }
+
+    function copyAllGeneratedKeys() {
+      const d = state.lastGeneratedResult;
+      if (!d) return;
+      const bundle = [
+        `COOPER_PAY_ENVIRONMENT=${d.environment}`,
+        `COOPER_PAY_PUBLIC_KEY=${d.publicKey}`,
+        `COOPER_PAY_SECRET_KEY=${d.secretKey}`,
+        `COOPER_PAY_SIGNING_KEY=${d.signingKey}`
+      ].join('\n');
+      copyText(bundle, 'All Keys');
+    }
+
+    /* STEP 6 / 7: Confirm Secret Key Saved before wiping from memory */
+    function attemptCloseKeyModal() {
+      if (state.secretDisplayed) {
+        const confirmBtn = document.getElementById('confirmCloseActionBtn');
+        confirmBtn.textContent = state.modalMode === 'all-keys'
+          ? 'Close, I have saved my Keys'
+          : 'Close';
+        document.getElementById('confirmCloseBackdrop').classList.add('open');
+      } else {
+        closeKeyModalImmediately();
+      }
+    }
+
+    function cancelConfirmClose() {
+      document.getElementById('confirmCloseBackdrop').classList.remove('open');
+    }
+
+    function confirmCloseSecretModal() {
+      document.getElementById('confirmCloseBackdrop').classList.remove('open');
+      closeKeyModalImmediately();
+      showToast('Secret Key cleared from screen.');
+    }
+
+    function closeKeyModalImmediately() {
+      state.secretDisplayed = false;
+      state.lastGeneratedResult = null;
+      document.getElementById('keyModalBody').innerHTML = '';
+      document.getElementById('keyModalFooter').innerHTML = '';
+      document.getElementById('keyModalBackdrop').classList.remove('open');
+    }
+
+    /* One-click Sandbox demo seeder for a universal Zambian merchant */
+    async function seedSandboxDemoMerchant() {
+      const randomSuffix = String(Math.floor(100000 + Math.random() * 899999));
+      const tpin = '1009' + randomSuffix;
+      try {
+        const regRes = await fetch('/api/merchants/register', {
+          method: 'POST',
+          headers: API_HEADERS,
+          body: JSON.stringify({
+            businessName: 'Acme Commerce Zambia Limited',
+            tradingName: 'Acme Commerce',
+            businessType: 'LIMITED_COMPANY',
+            pacraRegistrationNumber: '120260012345',
+            zraTpin: tpin,
+            contactFullName: 'Chanda Mwansa',
+            contactEmail: 'finance@acmecommerce.co.zm',
+            contactPhone: '0971234567',
+            physicalAddress: 'Plot 42 Cairo Road, Lusaka',
+            province: 'Lusaka',
+            district: 'Lusaka',
+            websiteUrl: 'https://acmecommerce.co.zm',
+            callbackUrl: 'https://api.acmecommerce.co.zm/webhooks/cooper-pay',
+            defaultAccountName: 'Acme Mobile App',
+            defaultChannelType: 'MOBILE_APP',
+            zraSmartInvoice: {
+              enabled: true,
+              bhfId: '000',
+              dvcSrlNo: 'ZRA-VSDC-ACME-0001',
+              vatRegistered: true
+            }
+          })
+        });
+        const regJson = await regRes.json();
+        if (!regRes.ok) throw new Error(regJson.message || 'Demo registration failed');
+        const merchant = regJson.data;
+
+        await fetch(`/api/merchants/${merchant.id}/accounts`, {
+          method: 'POST',
+          headers: API_HEADERS,
+          body: JSON.stringify({
+            accountName: 'Acme Web Store',
+            channelType: 'WEBSITE',
+            callbackUrl: 'https://acmecommerce.co.zm/api/cooper-pay/webhook',
+            servicePaymentNotificationsUrl: 'https://acmecommerce.co.zm/api/cooper-pay/service-notifications',
+            ipWhitelist: '127.0.0.1',
+            settlementCurrency: 'ZMW',
+            zraBranchId: '001',
+            zraDeviceSerialNo: 'ZRA-VSDC-ACME-0002',
+            smartInvoiceEnabled: true
+          })
+        });
+
+        await fetch(`/api/compliance/merchants/${merchant.id}/review`, {
+          method: 'POST',
+          headers: {
+            ...API_HEADERS,
+            'x-admin-api-key': 'cooper-pay-dev-admin-key'
+          },
+          body: JSON.stringify({
+            reviewerName: 'Cooper Pay Sandbox Auto-Reviewer',
+            decision: 'SANDBOX_APPROVED',
+            notes: 'Demo merchant approved for Sandbox UAT.'
+          })
+        });
+
+        showToast('Acme Commerce Zambia demo seeded & Sandbox-approved!');
+        navigate('profile');
+      } catch (err) {
+        showToast('Demo seed error: ' + err.message);
+      }
+    }
+
+    document.getElementById('merchantSearchInput').addEventListener('keydown', e => {
+      if (e.key === 'Enter') loadMerchants();
+    });
+
+    loadHealth();
+    loadMerchants();
+  </script>
+</body>
+</html>
