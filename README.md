@@ -12,10 +12,28 @@ cd C:\Users\GEZ-2\Documents\Cooper_Pay_API
 ```
 
 - **Swagger UI:** `http://localhost:8080/docs`
-- **Merchant Web Dashboard:** `http://localhost:8080/dashboard`
+- **Merchant Web Dashboard:** `http://localhost:8080/dashboard` *(Add Merchant, Multi-Account Keys, Wallets & Transfers, Transactions & Refunds, ZRA Smart Invoice, Webhooks)*
+- **Hosted Customer Checkout:** `http://localhost:8080/pay` *(Mobile Money ZM, Visa/Mastercard + 3DS2, ZRA PRN, NFS Bank / Wallet, ZRA QR Receipt)*
 - **OpenAPI 3.0 Spec:** `http://localhost:8080/openapi.yaml`
 - **RSA Public Key (`.pem`):** `http://localhost:8080/keys/cooperpay-sandbox.public.key.pem`
 - **Health Check:** `http://localhost:8080/health`
+
+## Standalone Client Frontends
+- **React + Vite Web Client (`web-client/`):**
+  ```powershell
+  cd web-client
+  npm install
+  npm run dev
+  ```
+  Opens on `http://localhost:5173` with Customer Checkout + full Merchant Portal (including Add Merchant onboarding wizard, Wallets, Transactions/Refunds, and ZRA Smart Invoice QR receipts).
+- **Android Jetpack Compose Client & Drop-In SDK (`android-client/`):**
+  Open `android-client/` in Android Studio or build via:
+  ```powershell
+  cd android-client
+  .\gradlew.bat :app:assembleDebug
+  ```
+  Contains `:cooper-pay-sdk` (`CooperPayClient`, `CooperPayCheckoutSheet`, ZXing `ZraSmartInvoiceReceiptCard`) and `:app` (Customer Checkout + Merchant Companion with Add Merchant, Wallets, Refunds, and ZRA QR receipts).
+
 
 ## Complete API Surface
 1. **Onboarding, KYC & Multi-Account Credentials:** `/api/merchants/*`, `/api/compliance/*`, `/api/auth/*` (`public-key`, `secret-key`, `signing-key`, key rotation & revocation)

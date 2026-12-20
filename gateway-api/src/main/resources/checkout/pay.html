@@ -1,0 +1,1094 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Cooper Pay — Secure Customer Checkout</title>
+  <style>
+    :root {
+      --orange: #f26522;
+      --orange-hover: #d95112;
+      --orange-deep: #c4440a;
+      --orange-soft: #fff2ea;
+      --orange-tint: #ffe4d1;
+      --orange-border: #f5cdb5;
+      --border: #f0dfd4;
+      --bg: #fffbf8;
+      --card: #ffffff;
+      --text: #1f1a17;
+      --muted: #6e625a;
+      --ok: #166534;
+      --ok-bg: #e8f7ed;
+      --err: #a92813;
+      --err-bg: #fdecea;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, Arial, sans-serif;
+      background: radial-gradient(circle at top right, #ffe9db 0%, var(--bg) 42%, #fff8f2 100%);
+      color: var(--text);
+      min-height: 100vh;
+      padding: 24px 16px 48px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+    }
+    .nav-mini {
+      width: 100%;
+      max-width: 540px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 14px;
+      font-size: 13px;
+    }
+    .nav-mini a {
+      color: var(--orange-deep);
+      text-decoration: none;
+      font-weight: 700;
+    }
+    .nav-mini a:hover { text-decoration: underline; }
+    .checkout-shell {
+      width: 100%;
+      max-width: 540px;
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 20px;
+      box-shadow: 0 18px 46px rgba(242, 101, 34, 0.14);
+      overflow: hidden;
+    }
+    .hdr {
+      background: linear-gradient(135deg, var(--orange) 0%, #ff7c36 55%, #ff964f 100%);
+      color: #ffffff;
+      padding: 22px 24px;
+    }
+    .hdr-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+    }
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-weight: 800;
+      font-size: 19px;
+    }
+    .brand-icon {
+      width: 34px;
+      height: 34px;
+      border-radius: 10px;
+      background: #ffffff;
+      color: var(--orange);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      font-weight: 900;
+      font-size: 15px;
+    }
+    .pill {
+      background: #ffffff;
+      color: var(--orange);
+      padding: 4px 10px;
+      border-radius: 999px;
+      font-size: 11px;
+      font-weight: 800;
+      letter-spacing: 0.4px;
+    }
+    .hdr-sub {
+      margin: 10px 0 0;
+      font-size: 13.5px;
+      opacity: 0.94;
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+    .hdr-amount {
+      font-size: 28px;
+      font-weight: 900;
+      letter-spacing: -0.5px;
+      margin-top: 8px;
+    }
+
+    .body { padding: 22px 24px 26px; }
+    .method-tabs {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 8px;
+      margin-bottom: 18px;
+    }
+    .method-tab {
+      border: 1.5px solid var(--border);
+      background: #fffaf6;
+      border-radius: 11px;
+      padding: 10px 6px;
+      text-align: center;
+      cursor: pointer;
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--muted);
+      font-family: inherit;
+      transition: all 0.15s;
+    }
+    .method-tab .m-icon { display: block; font-size: 18px; margin-bottom: 4px; }
+    .method-tab:hover { border-color: var(--orange); color: var(--orange); }
+    .method-tab.active {
+      background: var(--orange-soft);
+      border-color: var(--orange);
+      color: var(--orange-deep);
+      box-shadow: 0 3px 10px rgba(242, 101, 34, 0.12);
+    }
+
+    .field { margin-bottom: 14px; }
+    .field label {
+      display: block;
+      font-size: 11.5px;
+      font-weight: 700;
+      color: var(--muted);
+      text-transform: uppercase;
+      letter-spacing: 0.35px;
+      margin-bottom: 5px;
+    }
+    .field input, .field select {
+      width: 100%;
+      padding: 11px 13px;
+      border: 1.5px solid #e7d5c9;
+      border-radius: 10px;
+      font-size: 14.5px;
+      color: var(--text);
+      background: #ffffff;
+      font-family: inherit;
+    }
+    .field input:focus, .field select:focus {
+      outline: none;
+      border-color: var(--orange);
+      box-shadow: 0 0 0 3px rgba(242, 101, 34, 0.15);
+    }
+    .row-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+    .row-3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 10px; }
+
+    .network-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 4px 10px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 700;
+      margin-top: 6px;
+    }
+    .net-mtn { background: #fef3c7; color: #92400e; }
+    .net-airtel { background: #fee2e2; color: #991b1b; }
+    .net-zamtel { background: #dcfce7; color: #166534; }
+    .net-unknown { background: #f3f4f6; color: #4b5563; }
+
+    .chips { display: flex; flex-wrap: wrap; gap: 6px; margin: 8px 0 14px; }
+    .chip {
+      border: 1px solid var(--orange-border);
+      background: var(--orange-soft);
+      color: var(--orange-deep);
+      border-radius: 999px;
+      padding: 5px 10px;
+      font-size: 11.5px;
+      font-weight: 600;
+      cursor: pointer;
+      font-family: inherit;
+    }
+    .chip:hover { background: var(--orange-tint); }
+
+    .btn-pay {
+      width: 100%;
+      padding: 14px 18px;
+      border: none;
+      border-radius: 12px;
+      background: linear-gradient(135deg, var(--orange) 0%, #ff7c36 100%);
+      color: #ffffff;
+      font-size: 16px;
+      font-weight: 800;
+      cursor: pointer;
+      font-family: inherit;
+      box-shadow: 0 8px 20px rgba(242, 101, 34, 0.28);
+      transition: transform 0.08s, opacity 0.15s;
+    }
+    .btn-pay:hover { opacity: 0.96; }
+    .btn-pay:active { transform: translateY(1px); }
+    .btn-pay:disabled { opacity: 0.55; cursor: not-allowed; }
+    .btn-secondary {
+      width: 100%;
+      padding: 11px 16px;
+      border: 1.5px solid var(--orange-border);
+      border-radius: 10px;
+      background: #ffffff;
+      color: var(--orange-deep);
+      font-size: 14px;
+      font-weight: 700;
+      cursor: pointer;
+      font-family: inherit;
+      margin-top: 8px;
+    }
+    .btn-secondary:hover { background: var(--orange-soft); }
+
+    .info-box {
+      background: #fff9f5;
+      border: 1px solid var(--orange-border);
+      border-radius: 12px;
+      padding: 13px 15px;
+      margin-bottom: 14px;
+      font-size: 13.5px;
+      line-height: 1.5;
+    }
+    .status-banner {
+      padding: 12px 14px;
+      border-radius: 10px;
+      font-size: 13.5px;
+      font-weight: 600;
+      margin-bottom: 14px;
+    }
+    .status-ok { background: var(--ok-bg); color: var(--ok); }
+    .status-err { background: var(--err-bg); color: var(--err); }
+    .status-warn { background: #fff2e0; color: #b44b09; }
+
+    .kv {
+      display: flex;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 7px 0;
+      border-bottom: 1px solid #f5ece6;
+      font-size: 13.5px;
+    }
+    .kv:last-child { border-bottom: none; }
+    .kv .k { color: var(--muted); }
+    .kv .v { font-weight: 700; text-align: right; word-break: break-all; }
+    .mono { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 12.5px; }
+
+    .zra-card {
+      margin-top: 16px;
+      border: 1.5px dashed var(--orange);
+      background: #fffaf6;
+      border-radius: 14px;
+      padding: 16px;
+      text-align: center;
+    }
+    .zra-card h4 { margin: 0 0 8px; color: var(--orange-deep); font-size: 14px; }
+    .trust-footer {
+      text-align: center;
+      font-size: 12px;
+      color: var(--muted);
+      margin-top: 16px;
+      padding-top: 12px;
+      border-top: 1px solid #f4eae3;
+    }
+    .hidden { display: none !important; }
+    details.order-cfg {
+      margin-bottom: 16px;
+      background: #fffaf6;
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 10px 14px;
+    }
+    details.order-cfg summary {
+      cursor: pointer;
+      font-size: 13px;
+      font-weight: 700;
+      color: var(--orange-deep);
+    }
+    @media (max-width: 480px) {
+      .method-tabs { grid-template-columns: repeat(2, 1fr); }
+      .row-2, .row-3 { grid-template-columns: 1fr; }
+    }
+    @media print {
+      .nav-mini, .no-print { display: none !important; }
+      body { background: #ffffff; padding: 0; }
+      .checkout-shell { box-shadow: none; border: none; }
+    }
+  </style>
+</head>
+<body>
+  <div class="nav-mini">
+    <span><strong>Cooper Pay</strong> Zambia Checkout</span>
+    <span>
+      <a href="/dashboard">Merchant Dashboard</a> &bull;
+      <a href="/docs" target="_blank">API Docs</a>
+    </span>
+  </div>
+
+  <div class="checkout-shell">
+    <div class="hdr">
+      <div class="hdr-top">
+        <div class="brand">
+          <span class="brand-icon">CP</span>
+          <span>Cooper Pay</span>
+        </div>
+        <span class="pill" id="envBadge">SANDBOX</span>
+      </div>
+      <div class="hdr-sub">
+        <span id="hdrMerchant">Cooper Pay Sandbox Merchant</span>
+        <span id="hdrDesc">Order #CP-2026</span>
+      </div>
+      <div class="hdr-amount" id="hdrAmount">ZMW 400.00</div>
+    </div>
+
+    <div class="body">
+      <!-- ORDER & SANDBOX CONFIG -->
+      <div id="checkoutFormView">
+        <details class="order-cfg" open>
+          <summary>Order Details &amp; Amount</summary>
+          <div class="row-2" style="margin-top:12px;">
+            <div class="field" style="margin-bottom:8px;">
+              <label for="orderAmount">Amount</label>
+              <input id="orderAmount" type="number" min="1" step="0.01" value="400.00" oninput="syncHeader()" />
+            </div>
+            <div class="field" style="margin-bottom:8px;">
+              <label for="orderCurrency">Currency</label>
+              <select id="orderCurrency" onchange="syncHeader()">
+                <option value="ZMW">ZMW — Zambian Kwacha</option>
+                <option value="USD">USD — US Dollar</option>
+              </select>
+            </div>
+          </div>
+          <div class="row-2">
+            <div class="field" style="margin-bottom:8px;">
+              <label for="custName">Customer Name</label>
+              <input id="custName" type="text" value="Chanda Mwansa" />
+            </div>
+            <div class="field" style="margin-bottom:8px;">
+              <label for="custEmail">Receipt Email</label>
+              <input id="custEmail" type="email" value="chanda@example.com" />
+            </div>
+          </div>
+          <div class="field" style="margin-bottom:4px;">
+            <label for="orderDesc">Description</label>
+            <input id="orderDesc" type="text" value="Order #CP-2026" oninput="syncHeader()" />
+          </div>
+          <label style="display:flex; align-items:center; gap:7px; font-size:12.5px; color:var(--muted); margin-top:8px; cursor:pointer;">
+            <input type="checkbox" id="chargeCustomerToggle" style="accent-color:var(--orange);" />
+            Pass transaction fee to customer (<code>charge_customer = true</code>)
+          </label>
+        </details>
+
+        <!-- PAYMENT METHOD SELECTOR -->
+        <div class="method-tabs">
+          <button type="button" class="method-tab active" id="mtab-momo" onclick="selectMethod('momo')">
+            <span class="m-icon">&#128241;</span>Mobile Money
+          </button>
+          <button type="button" class="method-tab" id="mtab-card" onclick="selectMethod('card')">
+            <span class="m-icon">&#128179;</span>Visa / Card
+          </button>
+          <button type="button" class="method-tab" id="mtab-prn" onclick="selectMethod('prn')">
+            <span class="m-icon">&#127963;</span>ZRA PRN
+          </button>
+          <button type="button" class="method-tab" id="mtab-bank" onclick="selectMethod('bank')">
+            <span class="m-icon">&#127974;</span>NFS / Wallet
+          </button>
+        </div>
+
+        <div id="formErrorBanner" class="status-banner status-err hidden"></div>
+
+        <!-- PANEL 1: MOBILE MONEY -->
+        <div id="panel-momo">
+          <div class="field">
+            <label for="momoPhone">Zambian Mobile Money Number (+260)</label>
+            <input id="momoPhone" type="text" value="260961000001" placeholder="096 / 097 / 095..." oninput="detectNetwork()" />
+            <div id="networkIndicator"></div>
+          </div>
+          <div class="chips">
+            <button type="button" class="chip" onclick="setMomo('260961000001')">MTN Approve (096)</button>
+            <button type="button" class="chip" onclick="setMomo('260971000001')">Airtel Approve (097)</button>
+            <button type="button" class="chip" onclick="setMomo('260951000001')">Zamtel Approve (095)</button>
+            <button type="button" class="chip" onclick="setMomo('260961000002')">Insufficient Funds</button>
+            <button type="button" class="chip" onclick="setMomo('260971000000')">User Cancel</button>
+          </div>
+          <button type="button" class="btn-pay" id="btnPayMomo" onclick="startMobileMoneyPayment()">Pay with Mobile Money</button>
+        </div>
+
+        <!-- PANEL 2: VISA / MASTERCARD -->
+        <div id="panel-card" class="hidden">
+          <div class="field">
+            <label for="cardHolder">Cardholder Name</label>
+            <input id="cardHolder" type="text" value="Chanda Mwansa" />
+          </div>
+          <div class="field">
+            <label for="cardNumber">Card Number</label>
+            <input id="cardNumber" type="text" value="4242 4242 4242 4242" placeholder="4242 4242 4242 4242" />
+          </div>
+          <div class="row-3">
+            <div class="field">
+              <label for="cardExpMonth">Exp Month</label>
+              <input id="cardExpMonth" type="number" min="1" max="12" value="12" />
+            </div>
+            <div class="field">
+              <label for="cardExpYear">Exp Year</label>
+              <input id="cardExpYear" type="number" min="2026" max="2040" value="2030" />
+            </div>
+            <div class="field">
+              <label for="cardCvc">CVC</label>
+              <input id="cardCvc" type="text" maxlength="4" value="424" />
+            </div>
+          </div>
+          <div class="chips">
+            <button type="button" class="chip" onclick="setCard('4242 4242 4242 4242',12,2030,'424')">Visa Instant</button>
+            <button type="button" class="chip" onclick="setCard('5555 5555 5555 4444',11,2030,'555')">Mastercard Instant</button>
+            <button type="button" class="chip" onclick="setCard('4000 0025 0000 3155',12,2030,'315')">Visa 3DS2 OTP (123456)</button>
+            <button type="button" class="chip" onclick="setCard('4000 0000 0000 0002',12,2030,'002')">Declined Card</button>
+          </div>
+          <button type="button" class="btn-pay" id="btnPayCard" onclick="startCardPayment()">Pay with Card</button>
+        </div>
+
+        <!-- PANEL 3: ZRA / GOVERNMENT PRN -->
+        <div id="panel-prn" class="hidden">
+          <div class="field">
+            <label for="prnInput">ZRA / MDA Payment Registration Number (PRN)</label>
+            <div style="display:flex; gap:8px;">
+              <input id="prnInput" type="text" value="2250000001301" placeholder="e.g. 2250000001301" />
+              <button type="button" class="btn-secondary" style="width:auto; margin:0; white-space:nowrap;" onclick="verifyPrn()">Validate PRN</button>
+            </div>
+          </div>
+          <div class="chips">
+            <button type="button" class="chip" onclick="setPrn('2250000001301')">Eligible PRN</button>
+            <button type="button" class="chip" onclick="setPrn('EXP2026000999')">Expired PRN</button>
+            <button type="button" class="chip" onclick="setPrn('PAID202600001')">Already Paid</button>
+            <button type="button" class="chip" onclick="setPrn('INV123')">Invalid PRN</button>
+          </div>
+          <div id="prnStatusBox" class="hidden"></div>
+          <div class="field">
+            <label for="prnMomoPhone">Payer Mobile Money Number (for PRN settlement)</label>
+            <input id="prnMomoPhone" type="text" value="260971000001" />
+          </div>
+          <button type="button" class="btn-pay" id="btnPayPrn" onclick="startPrnPayment()">Validate &amp; Settle PRN</button>
+        </div>
+
+        <!-- PANEL 4: ZAMBIA NFS BANK TRANSFER / DIGITAL WALLET -->
+        <div id="panel-bank" class="hidden">
+          <div class="field">
+            <label for="altRailSelect">Alternative Rail</label>
+            <select id="altRailSelect" onchange="toggleAltRail()">
+              <option value="BANK_TRANSFER">Zambia NFS Instant Bank Transfer</option>
+              <option value="COOPER_WALLET">Cooper Wallet</option>
+              <option value="GOOGLE_PAY">Google Pay</option>
+              <option value="APPLE_PAY">Apple Pay</option>
+            </select>
+          </div>
+          <div id="altBankFields">
+            <div class="field">
+              <label for="bankNameInput">Zambian Bank</label>
+              <select id="bankNameInput">
+                <option value="Zanaco Bank Zambia">Zanaco Bank Zambia</option>
+                <option value="Stanbic Bank Zambia">Stanbic Bank Zambia</option>
+                <option value="Absa Bank Zambia">Absa Bank Zambia</option>
+                <option value="FNB Zambia">FNB Zambia</option>
+                <option value="Indo Zambia Bank">Indo Zambia Bank</option>
+              </select>
+            </div>
+          </div>
+          <div id="altWalletFields" class="hidden">
+            <div class="field">
+              <label for="walletHandleInput">Wallet Handle / Email / Phone</label>
+              <input id="walletHandleInput" type="text" value="chanda@cooperpay.co.zm" />
+            </div>
+          </div>
+          <button type="button" class="btn-pay" id="btnPayAlt" onclick="startAltRailPayment()">Continue Payment</button>
+        </div>
+      </div>
+
+      <!-- STEP 2: ACTION REQUIRED (MOMO CONFIRMATION / 3DS2 OTP / NFS INSTRUCTIONS) -->
+      <div id="actionStepView" class="hidden">
+        <div class="status-banner status-warn" id="actionTitleBanner">Action Required</div>
+        <div class="info-box" id="actionBodyBox"></div>
+        <div id="actionCodeWrap" class="field hidden">
+          <label for="actionCodeInput" id="actionCodeLabel">Verification Code (OTP / PIN)</label>
+          <input id="actionCodeInput" type="text" placeholder="Enter code" />
+        </div>
+        <button type="button" class="btn-pay" id="btnCompleteAction" onclick="completePendingAction()">Confirm &amp; Complete</button>
+        <button type="button" class="btn-secondary" onclick="resetCheckout()">Cancel &amp; Go Back</button>
+      </div>
+
+      <!-- STEP 3: INSTANT RECEIPT + ZRA SMART INVOICE QR -->
+      <div id="receiptView" class="hidden">
+        <div id="receiptBanner" class="status-banner status-ok">Payment Completed Successfully</div>
+        <div id="receiptKvList"></div>
+        <div id="receiptZraBox" class="zra-card hidden"></div>
+        <div class="no-print" style="margin-top:16px;">
+          <button type="button" class="btn-pay" onclick="window.print()">Print / Save ZRA Fiscal Receipt</button>
+          <button type="button" class="btn-secondary" onclick="resetCheckout()">Make Another Payment</button>
+        </div>
+      </div>
+
+      <div class="trust-footer">
+        Secured by <strong>Cooper Pay Zambia</strong> &bull; Dual HMAC + RSA Callbacks &bull; ZRA Smart Invoice Ready
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const SANDBOX_PK = 'cp_sbx_pk_cooperdemo000000000000000000000001';
+    const SANDBOX_SK = 'cp_sbx_sk_cooperdemo000000000000000000000000000000000000000000000000000001';
+
+    let activeMethod = 'momo';
+    let pendingState = null;
+
+    function getQueryParams() {
+      const p = new URLSearchParams(window.location.search);
+      return {
+        pk: p.get('public_key') || SANDBOX_PK,
+        sk: p.get('secret_key') || SANDBOX_SK,
+        amount: p.get('amount'),
+        currency: p.get('currency'),
+        description: p.get('description'),
+        merchant: p.get('merchant')
+      };
+    }
+
+    const cfg = getQueryParams();
+
+    function escapeHtml(v) {
+      return String(v ?? '').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+    }
+
+    function showError(msg) {
+      const el = document.getElementById('formErrorBanner');
+      if (!msg) { el.classList.add('hidden'); return; }
+      el.textContent = msg;
+      el.classList.remove('hidden');
+    }
+
+    function syncHeader() {
+      const amt = parseFloat(document.getElementById('orderAmount').value || '0');
+      const cur = document.getElementById('orderCurrency').value;
+      const desc = document.getElementById('orderDesc').value.trim() || 'Cooper Pay Checkout';
+      document.getElementById('hdrAmount').textContent = `${cur} ${amt.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+      document.getElementById('hdrDesc').textContent = desc;
+    }
+
+    function selectMethod(method) {
+      activeMethod = method;
+      showError('');
+      ['momo', 'card', 'prn', 'bank'].forEach(m => {
+        document.getElementById('mtab-' + m).classList.toggle('active', m === method);
+        document.getElementById('panel-' + m).classList.toggle('hidden', m !== method);
+      });
+    }
+
+    function normalizeZmMsisdn(raw) {
+      const d = String(raw || '').replace(/[^\d]/g, '');
+      if (d.startsWith('260') && d.length === 12) return d;
+      if (d.startsWith('0') && d.length === 10) return '260' + d.slice(1);
+      if (d.length === 9) return '260' + d;
+      return d;
+    }
+
+    function detectNetworkInfo(raw) {
+      const msisdn = normalizeZmMsisdn(raw);
+      const pfx = msisdn.startsWith('260') ? msisdn.slice(3, 5) : '';
+      if (pfx === '96' || pfx === '76') return { code: 'mtn_momo_zm', label: 'MTN MoMo ZM (*115#)', cls: 'net-mtn' };
+      if (pfx === '97' || pfx === '77') return { code: 'airtel_money_zm', label: 'Airtel Money ZM (*115#)', cls: 'net-airtel' };
+      if (pfx === '95' || pfx === '75') return { code: 'zamtel_kwacha_zm', label: 'Zamtel Kwacha (*344#)', cls: 'net-zamtel' };
+      return { code: null, label: 'Enter 096/076 (MTN), 097/077 (Airtel), or 095/075 (Zamtel)', cls: 'net-unknown' };
+    }
+
+    function detectNetwork() {
+      const info = detectNetworkInfo(document.getElementById('momoPhone').value);
+      document.getElementById('networkIndicator').innerHTML =
+        `<span class="network-badge ${info.cls}">${escapeHtml(info.label)}</span>`;
+    }
+
+    function setMomo(num) {
+      document.getElementById('momoPhone').value = num;
+      detectNetwork();
+    }
+
+    function setCard(num, m, y, cvc) {
+      document.getElementById('cardNumber').value = num;
+      document.getElementById('cardExpMonth').value = m;
+      document.getElementById('cardExpYear').value = y;
+      document.getElementById('cardCvc').value = cvc;
+    }
+
+    function setPrn(prn) {
+      document.getElementById('prnInput').value = prn;
+      verifyPrn();
+    }
+
+    function toggleAltRail() {
+      const v = document.getElementById('altRailSelect').value;
+      document.getElementById('altBankFields').classList.toggle('hidden', v !== 'BANK_TRANSFER');
+      document.getElementById('altWalletFields').classList.toggle('hidden', v === 'BANK_TRANSFER');
+    }
+
+    function renderQrSvg(text, size = 160) {
+      const cells = 25;
+      let hash = 2166136261;
+      for (let i = 0; i < text.length; i++) {
+        hash ^= text.charCodeAt(i);
+        hash = Math.imul(hash, 16777619);
+      }
+      const isFinder = (r, c) =>
+        (r < 7 && c < 7) || (r < 7 && c >= cells - 7) || (r >= cells - 7 && c < 7);
+      const finderVal = (r, c) => {
+        const lr = r >= cells - 7 ? r - (cells - 7) : r;
+        const lc = c >= cells - 7 ? c - (cells - 7) : c;
+        if (lr === 0 || lr === 6 || lc === 0 || lc === 6) return true;
+        return lr >= 2 && lr <= 4 && lc >= 2 && lc <= 4;
+      };
+      const step = size / cells;
+      let rects = `<rect width="${size}" height="${size}" fill="#ffffff" rx="8"/>`;
+      let seed = hash >>> 0;
+      for (let r = 0; r < cells; r++) {
+        for (let c = 0; c < cells; c++) {
+          let on = false;
+          if (isFinder(r, c)) on = finderVal(r, c);
+          else if (r === 6 || c === 6) on = (r + c) % 2 === 0;
+          else {
+            seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0;
+            on = ((seed >>> 24) & 1) === 1;
+          }
+          if (on) rects += `<rect x="${(c*step).toFixed(2)}" y="${(r*step).toFixed(2)}" width="${(step+0.25).toFixed(2)}" height="${(step+0.25).toFixed(2)}" fill="#1f1a17"/>`;
+        }
+      }
+      return `<svg xmlns="http://www.w3.org/2000/svg" width="${size}" height="${size}" viewBox="0 0 ${size} ${size}">${rects}</svg>`;
+    }
+
+    /* ============================================================
+       1. MOBILE MONEY (2-STEP COLLECTION FLOW)
+    ============================================================ */
+    async function startMobileMoneyPayment() {
+      showError('');
+      const amount = parseFloat(document.getElementById('orderAmount').value);
+      const currency = document.getElementById('orderCurrency').value;
+      const msisdn = normalizeZmMsisdn(document.getElementById('momoPhone').value);
+      const net = detectNetworkInfo(msisdn);
+
+      if (!amount || amount <= 0) return showError('Enter a valid amount.');
+      if (currency !== 'ZMW') return showError('Zambian Mobile Money collections require ZMW currency.');
+      if (!net.code) return showError('Enter a valid Zambian Mobile Money number (096/076, 097/077, or 095/075).');
+
+      const btn = document.getElementById('btnPayMomo');
+      btn.disabled = true;
+      btn.textContent = 'Calculating fee & initializing...';
+
+      try {
+        const res = await fetch('/v1/collections/initialize', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', 'public-key': cfg.pk },
+          body: JSON.stringify({
+            merchant_reference: 'auto',
+            transaction_method: 'MOBILE_MONEY',
+            currency: 'ZMW',
+            amount,
+            provider_code: net.code,
+            msisdn,
+            customer_name: document.getElementById('custName').value.trim(),
+            customer_email: document.getElementById('custEmail').value.trim(),
+            description: document.getElementById('orderDesc').value.trim(),
+            charge_customer: document.getElementById('chargeCustomerToggle').checked,
+            require_confirmation: true
+          })
+        });
+        const json = await res.json();
+        if (!res.ok) throw new Error(json.message || 'Collection initialization failed');
+        const ack = json.data;
+
+        pendingState = { mode: 'collection_confirm', internalRef: ack.internal_reference, netLabel: net.label, msisdn };
+        showActionStep(
+          `Confirm ${net.label} Payment`,
+          `
+            <div class="kv"><span class="k">Internal Reference</span><span class="v mono">${escapeHtml(ack.internal_reference)}</span></div>
+            <div class="kv"><span class="k">Mobile Number</span><span class="v mono">${escapeHtml(msisdn)}</span></div>
+            <div class="kv"><span class="k">Request Amount</span><span class="v">ZMW ${Number(ack.request_amount).toFixed(2)}</span></div>
+            <div class="kv"><span class="k">Transaction Charge</span><span class="v">ZMW ${Number(ack.transaction_charge).toFixed(2)}</span></div>
+            <div class="kv"><span class="k">Total Payable</span><span class="v" style="color:var(--orange);">ZMW ${Number(ack.transaction_amount).toFixed(2)}</span></div>
+            <p style="margin:10px 0 0; color:var(--muted);">Clicking confirm will send the Mobile Money PIN prompt to <strong>${escapeHtml(msisdn)}</strong>.</p>
+          `,
+          false,
+          'Send Mobile Money PIN Prompt'
+        );
+      } catch (err) {
+        showError(err.message);
+      } finally {
+        btn.disabled = false;
+        btn.textContent = 'Pay with Mobile Money';
+      }
+    }
+
+    /* ============================================================
+       2. CARD PAYMENT (PAYMENT INTENT + 3DS2 OTP SUPPORT)
+    ============================================================ */
+    async function startCardPayment() {
+      showError('');
+      const amount = parseFloat(document.getElementById('orderAmount').value);
+      const currency = document.getElementById('orderCurrency').value;
+      const cardNumber = document.getElementById('cardNumber').value.replace(/\s+/g, '');
+      const expiryMonth = parseInt(document.getElementById('cardExpMonth').value, 10);
+      const expiryYear = parseInt(document.getElementById('cardExpYear').value, 10);
+      const cvc = document.getElementById('cardCvc').value.trim();
+      const cardholderName = document.getElementById('cardHolder').value.trim();
+
+      if (!amount || amount <= 0) return showError('Enter a valid amount.');
+      const btn = document.getElementById('btnPayCard');
+      btn.disabled = true;
+      btn.textContent = 'Processing card securely...';
+
+      try {
+        await runPaymentIntentFlow({
+          type: 'CARD',
+          card: { cardNumber, expiryMonth, expiryYear, cvc, cardholderName }
+        });
+      } catch (err) {
+        showError(err.message);
+      } finally {
+        btn.disabled = false;
+        btn.textContent = 'Pay with Card';
+      }
+    }
+
+    /* ============================================================
+       3. ZRA / GOVERNMENT PRN LOOKUP & SETTLEMENT
+    ============================================================ */
+    async function verifyPrn() {
+      const prn = document.getElementById('prnInput').value.trim();
+      const box = document.getElementById('prnStatusBox');
+      if (!prn) return showError('Enter a PRN number first.');
+      showError('');
+
+      try {
+        const res = await fetch(`/data/prn/${encodeURIComponent(prn)}`, {
+          headers: { 'public-key': cfg.pk }
+        });
+        const json = await res.json();
+        const d = json.data;
+        if (!res.ok || !d) throw new Error(json.message || 'PRN lookup failed');
+
+        const cls = d.eligible ? 'status-ok' : 'status-err';
+        box.className = `status-banner ${cls}`;
+        box.innerHTML = `
+          <div><strong>PRN ${escapeHtml(d.prn)}: ${escapeHtml(d.status)}</strong></div>
+          <div style="font-weight:500; margin-top:4px;">${escapeHtml(d.message)}${d.taxpayerName ? ` &bull; Taxpayer: <strong>${escapeHtml(d.taxpayerName)}</strong>` : ''}</div>
+        `;
+        box.classList.remove('hidden');
+      } catch (err) {
+        showError(err.message);
+      }
+    }
+
+    async function startPrnPayment() {
+      showError('');
+      const prn = document.getElementById('prnInput').value.trim();
+      const amount = parseFloat(document.getElementById('orderAmount').value);
+      const msisdn = normalizeZmMsisdn(document.getElementById('prnMomoPhone').value);
+      const net = detectNetworkInfo(msisdn);
+
+      if (!prn) return showError('Enter a PRN.');
+      if (!net.code) return showError('Enter a valid Zambian Mobile Money number.');
+
+      const btn = document.getElementById('btnPayPrn');
+      btn.disabled = true;
+      btn.textContent = 'Validating & settling PRN...';
+
+      try {
+        const res = await fetch('/v1/collections/collect-for-payment', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', 'public-key': cfg.pk },
+          body: JSON.stringify({
+            prn,
+            merchant_reference: 'auto',
+            transaction_method: 'MOBILE_MONEY',
+            currency: 'ZMW',
+            amount,
+            provider_code: net.code,
+            msisdn,
+            customer_name: document.getElementById('custName').value.trim(),
+            customer_email: document.getElementById('custEmail').value.trim(),
+            description: `ZRA PRN Settlement (${prn})`,
+            charge_customer: document.getElementById('chargeCustomerToggle').checked,
+            require_confirmation: false
+          })
+        });
+        const json = await res.json();
+        if (!res.ok) throw new Error(json.message || 'PRN payment failed');
+        const ack = json.data;
+
+        const detailRes = await fetch(`/collections/${encodeURIComponent(ack.internal_reference)}`, {
+          headers: { 'public-key': cfg.pk, 'secret-key': cfg.sk }
+        });
+        const detailJson = await detailRes.json();
+        if (detailRes.ok && detailJson.data) {
+          showCollectionReceipt(detailJson.data);
+        } else {
+          showCollectionReceipt({
+            internal_reference: ack.internal_reference,
+            merchant_reference: ack.merchant_reference,
+            transaction_status: ack.transaction_status,
+            status_message: json.message,
+            transaction_currency: 'ZMW',
+            transaction_amount: ack.transaction_amount || amount,
+            transaction_charge: ack.transaction_charge || 0,
+            institution_name: net.label,
+            prn: ack.prn || prn,
+            prn_status: ack.prn_status
+          });
+        }
+      } catch (err) {
+        showError(err.message);
+      } finally {
+        btn.disabled = false;
+        btn.textContent = 'Validate & Settle PRN';
+      }
+    }
+
+    /* ============================================================
+       4. BANK TRANSFER (ZAMBIA NFS) & DIGITAL WALLET
+    ============================================================ */
+    async function startAltRailPayment() {
+      showError('');
+      const sel = document.getElementById('altRailSelect').value;
+      const btn = document.getElementById('btnPayAlt');
+      btn.disabled = true;
+      btn.textContent = 'Initiating payment...';
+
+      try {
+        const pm = sel === 'BANK_TRANSFER'
+          ? {
+              type: 'BANK_TRANSFER',
+              bankTransfer: {
+                rail: 'ZAMBIA_NFS_INSTANT',
+                bankName: document.getElementById('bankNameInput').value,
+                accountHolderName: document.getElementById('custName').value.trim() || 'Customer'
+              }
+            }
+          : {
+              type: 'DIGITAL_WALLET',
+              wallet: {
+                provider: sel,
+                walletHandle: document.getElementById('walletHandleInput').value.trim() || 'customer@cooperpay.co.zm'
+              }
+            };
+        await runPaymentIntentFlow(pm);
+      } catch (err) {
+        showError(err.message);
+      } finally {
+        btn.disabled = false;
+        btn.textContent = 'Continue Payment';
+      }
+    }
+
+    async function runPaymentIntentFlow(paymentMethodPayload) {
+      const amountMinor = Math.round(parseFloat(document.getElementById('orderAmount').value) * 100);
+      const currency = document.getElementById('orderCurrency').value;
+
+      const createRes = await fetch('/api/payments/intents', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'x-api-version': '1',
+          'public-key': cfg.pk,
+          'secret-key': cfg.sk
+        },
+        body: JSON.stringify({
+          amountMinor,
+          currency,
+          captureMethod: 'AUTOMATIC',
+          description: document.getElementById('orderDesc').value.trim(),
+          customerName: document.getElementById('custName').value.trim(),
+          customerEmail: document.getElementById('custEmail').value.trim()
+        })
+      });
+      const createJson = await createRes.json();
+      if (!createRes.ok) throw new Error(createJson.message || 'Could not initialize payment intent');
+      const intent = createJson.data;
+
+      const confirmRes = await fetch(`/api/payments/intents/${encodeURIComponent(intent.id)}/confirm`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'x-api-version': '1',
+          'public-key': cfg.pk
+        },
+        body: JSON.stringify({
+          clientSecret: intent.clientSecret,
+          paymentMethod: paymentMethodPayload
+        })
+      });
+      const confirmJson = await confirmRes.json();
+      if (!confirmRes.ok) throw new Error(confirmJson.message || 'Payment confirmation failed');
+      const confirmed = confirmJson.data;
+
+      if (confirmed.status === 'REQUIRES_ACTION' && confirmed.nextAction) {
+        const na = confirmed.nextAction;
+        pendingState = {
+          mode: 'intent_action',
+          intentId: confirmed.id,
+          clientSecret: confirmed.clientSecret,
+          challengeId: na.challengeId,
+          actionType: na.type
+        };
+        const needsCode = na.type === 'THREE_DS_CHALLENGE' || na.type === 'MOBILE_MONEY_PROMPT';
+        let html = `<p style="margin:0 0 10px;">${escapeHtml(na.instructions)}</p>`;
+        if (na.bankAccountNumber) {
+          html += `
+            <div class="kv"><span class="k">Account Name</span><span class="v">${escapeHtml(na.bankAccountName)}</span></div>
+            <div class="kv"><span class="k">Account Number</span><span class="v mono">${escapeHtml(na.bankAccountNumber)}</span></div>
+            <div class="kv"><span class="k">Routing / Sort Code</span><span class="v mono">${escapeHtml(na.bankRoutingCode)}</span></div>
+            <div class="kv"><span class="k">Payment Reference</span><span class="v mono">${escapeHtml(na.bankReference)}</span></div>
+          `;
+        }
+        if (na.sandboxHint) {
+          html += `<p style="margin:10px 0 0; font-size:12.5px; color:var(--orange-deep);"><strong>Sandbox Hint:</strong> ${escapeHtml(na.sandboxHint)}</p>`;
+        }
+        showActionStep(
+          na.title || 'Complete Verification',
+          html,
+          needsCode,
+          na.type === 'BANK_TRANSFER_INSTRUCTIONS' ? 'I Have Completed the Bank Transfer' : 'Verify & Complete Payment',
+          na.type === 'THREE_DS_CHALLENGE' ? '123456' : '1234'
+        );
+      } else {
+        showIntentReceipt(confirmed);
+      }
+    }
+
+    function showActionStep(title, bodyHtml, showCodeInput, buttonText, defaultCode = '') {
+      document.getElementById('checkoutFormView').classList.add('hidden');
+      document.getElementById('receiptView').classList.add('hidden');
+      document.getElementById('actionTitleBanner').textContent = title;
+      document.getElementById('actionBodyBox').innerHTML = bodyHtml;
+      document.getElementById('actionCodeWrap').classList.toggle('hidden', !showCodeInput);
+      document.getElementById('actionCodeInput').value = defaultCode;
+      document.getElementById('btnCompleteAction').textContent = buttonText;
+      document.getElementById('actionStepView').classList.remove('hidden');
+    }
+
+    async function completePendingAction() {
+      if (!pendingState) return;
+      const btn = document.getElementById('btnCompleteAction');
+      btn.disabled = true;
+      btn.textContent = 'Completing...';
+
+      try {
+        if (pendingState.mode === 'collection_confirm') {
+          const res = await fetch('/v1/collections/confirm', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json', 'public-key': cfg.pk },
+            body: JSON.stringify({ internal_reference: pendingState.internalRef })
+          });
+          const json = await res.json();
+          if (!res.ok) throw new Error(json.message || 'Confirmation failed');
+
+          const detailRes = await fetch(`/collections/${encodeURIComponent(pendingState.internalRef)}`, {
+            headers: { 'public-key': cfg.pk, 'secret-key': cfg.sk }
+          });
+          const detailJson = await detailRes.json();
+          showCollectionReceipt(detailJson.data);
+        } else if (pendingState.mode === 'intent_action') {
+          const code = document.getElementById('actionCodeInput').value.trim();
+          const res = await fetch(`/api/payments/intents/${encodeURIComponent(pendingState.intentId)}/complete-action`, {
+            method: 'POST',
+            headers: {
+              'Content-Type': 'application/json',
+              'x-api-version': '1',
+              'public-key': cfg.pk
+            },
+            body: JSON.stringify({
+              clientSecret: pendingState.clientSecret,
+              challengeId: pendingState.challengeId,
+              otpOrPin: code || null,
+              approved: true
+            })
+          });
+          const json = await res.json();
+          if (!res.ok) throw new Error(json.message || 'Verification failed');
+          showIntentReceipt(json.data);
+        }
+      } catch (err) {
+        resetCheckout();
+        showError(err.message);
+      } finally {
+        btn.disabled = false;
+      }
+    }
+
+    function showCollectionReceipt(col) {
+      document.getElementById('checkoutFormView').classList.add('hidden');
+      document.getElementById('actionStepView').classList.add('hidden');
+      document.getElementById('receiptView').classList.remove('hidden');
+
+      const ok = col.transaction_status === 'COMPLETED';
+      const banner = document.getElementById('receiptBanner');
+      banner.className = `status-banner ${ok ? 'status-ok' : 'status-err'}`;
+      banner.textContent = ok
+        ? `Payment Completed — ${col.transaction_currency} ${Number(col.transaction_amount).toFixed(2)}`
+        : `Payment ${col.transaction_status}: ${col.status_message}`;
+
+      document.getElementById('receiptKvList').innerHTML = `
+        <div class="kv"><span class="k">Status</span><span class="v">${escapeHtml(col.transaction_status)}</span></div>
+        <div class="kv"><span class="k">Internal Reference</span><span class="v mono">${escapeHtml(col.internal_reference)}</span></div>
+        <div class="kv"><span class="k">Merchant Reference</span><span class="v mono">${escapeHtml(col.merchant_reference)}</span></div>
+        <div class="kv"><span class="k">Provider</span><span class="v">${escapeHtml(col.institution_name)}</span></div>
+        <div class="kv"><span class="k">Amount</span><span class="v">${escapeHtml(col.transaction_currency)} ${Number(col.transaction_amount).toFixed(2)}</span></div>
+        <div class="kv"><span class="k">Fee</span><span class="v">${escapeHtml(col.transaction_currency)} ${Number(col.transaction_charge || 0).toFixed(2)}</span></div>
+        ${col.prn ? `<div class="kv"><span class="k">ZRA / MDA PRN</span><span class="v mono">${escapeHtml(col.prn)} (${escapeHtml(col.prn_status || 'SETTLED')})</span></div>` : ''}
+      `;
+
+      renderZraReceiptSection(col.zra_fiscal_receipt);
+    }
+
+    function showIntentReceipt(pi) {
+      document.getElementById('checkoutFormView').classList.add('hidden');
+      document.getElementById('actionStepView').classList.add('hidden');
+      document.getElementById('receiptView').classList.remove('hidden');
+
+      const ok = pi.status === 'SUCCEEDED' || pi.status === 'REQUIRES_CAPTURE';
+      const banner = document.getElementById('receiptBanner');
+      banner.className = `status-banner ${ok ? 'status-ok' : 'status-err'}`;
+      banner.textContent = ok
+        ? `Payment ${pi.status} — ${pi.currency} ${(pi.amountMinor / 100).toFixed(2)}`
+        : `Payment ${pi.status}: ${pi.failureMessage || pi.failureCode || 'Declined'}`;
+
+      document.getElementById('receiptKvList').innerHTML = `
+        <div class="kv"><span class="k">Payment Intent ID</span><span class="v mono">${escapeHtml(pi.id)}</span></div>
+        <div class="kv"><span class="k">Status</span><span class="v">${escapeHtml(pi.status)}</span></div>
+        <div class="kv"><span class="k">Method</span><span class="v">${escapeHtml(pi.paymentMethod ? pi.paymentMethod.displayLabel : '—')}</span></div>
+        <div class="kv"><span class="k">Amount</span><span class="v">${escapeHtml(pi.currency)} ${(pi.amountMinor / 100).toFixed(2)}</span></div>
+        <div class="kv"><span class="k">Description</span><span class="v">${escapeHtml(pi.description || '—')}</span></div>
+      `;
+
+      renderZraReceiptSection(pi.zraFiscalReceipt);
+    }
+
+    function renderZraReceiptSection(zra) {
+      const box = document.getElementById('receiptZraBox');
+      if (!zra) { box.classList.add('hidden'); return; }
+      const url = zra.qrVerificationUrl || 'https://sandbox-vsdc.zra.org.zm';
+      box.innerHTML = `
+        <h4>ZRA Smart Invoice Fiscal Receipt</h4>
+        <div style="margin:10px 0;">${renderQrSvg(url, 156)}</div>
+        <div class="kv"><span class="k">Receipt #</span><span class="v mono">${escapeHtml(zra.receiptNumber)}</span></div>
+        <div class="kv"><span class="k">Merchant TPIN / Branch</span><span class="v mono">${escapeHtml(zra.tpin)} / ${escapeHtml(zra.branchId)}</span></div>
+        <div class="kv"><span class="k">SDC ID</span><span class="v mono">${escapeHtml(zra.sdcId || 'SANDBOX-SDC')}</span></div>
+        <div class="kv"><span class="k">Fiscal Signature</span><span class="v mono">${escapeHtml(zra.fiscalCode)}</span></div>
+        ${zra.totTaxAmt != null ? `<div class="kv"><span class="k">VAT (${escapeHtml(zra.vatCatCd || 'A')})</span><span class="v">ZMW ${Number(zra.totTaxAmt).toFixed(2)}</span></div>` : ''}
+        <div style="margin-top:8px; font-size:11.5px; color:var(--muted); word-break:break-all;">Verify: <span class="mono">${escapeHtml(url)}</span></div>
+      `;
+      box.classList.remove('hidden');
+    }
+
+    function resetCheckout() {
+      pendingState = null;
+      showError('');
+      document.getElementById('actionStepView').classList.add('hidden');
+      document.getElementById('receiptView').classList.add('hidden');
+      document.getElementById('checkoutFormView').classList.remove('hidden');
+    }
+
+    // Apply optional query params & initialize
+    if (cfg.amount) document.getElementById('orderAmount').value = cfg.amount;
+    if (cfg.currency) document.getElementById('orderCurrency').value = cfg.currency;
+    if (cfg.description) document.getElementById('orderDesc').value = cfg.description;
+    if (cfg.merchant) document.getElementById('hdrMerchant').textContent = cfg.merchant;
+    syncHeader();
+    detectNetwork();
+  </script>
+</body>
+</html>

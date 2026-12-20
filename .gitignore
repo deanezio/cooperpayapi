@@ -20,9 +20,20 @@ data/
 
 # Secrets & local env
 local.properties
+**/local.properties
 .env
 .env.*
 *.pem
 *.key
 *.p12
 *.jks
+
+# Web & Android client artifacts
+web-client/node_modules/
+web-client/dist/
+*.tsbuildinfo
+android-client/.gradle/
+!android-client/gradle/wrapper/gradle-wrapper.jar
+gradle/gradle-daemon-jvm.properties
+
+

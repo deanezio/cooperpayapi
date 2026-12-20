@@ -7,3 +7,7 @@ gateway-api/data/
 *.hprof
 *.bat
 local.properties
+web-client/
+android-client/
+gradle/gradle-daemon-jvm.properties
+

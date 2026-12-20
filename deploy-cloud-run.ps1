@@ -38,6 +38,11 @@ param(
 
 $ErrorActionPreference = "Stop"
 
+$defaultSdkBin = Join-Path $env:LOCALAPPDATA "Google\Cloud SDK\google-cloud-sdk\bin"
+if (-not (Get-Command gcloud -ErrorAction SilentlyContinue) -and (Test-Path (Join-Path $defaultSdkBin "gcloud.cmd"))) {
+    $env:PATH = "$defaultSdkBin;$env:PATH"
+}
+
 if (-not (Get-Command gcloud -ErrorAction SilentlyContinue)) {
     Write-Error "Google Cloud CLI ('gcloud') is not installed. Install it from https://cloud.google.com/sdk/docs/install and run 'gcloud auth login'."
 }
