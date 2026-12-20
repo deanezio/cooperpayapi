@@ -21,6 +21,16 @@ class FrontendEndpointsTest {
     )
 
     @Test
+    fun rootPathRedirectsToDashboard() = testApplication {
+        application { cooperPayModule(testConfig()) }
+
+        val noRedirectClient = createClient { followRedirects = false }
+        val response = noRedirectClient.get("/")
+        assertEquals(HttpStatusCode.Found, response.status)
+        assertEquals("/dashboard", response.headers["Location"])
+    }
+
+    @Test
     fun dashboardServesAddMerchantWalletsTransactionsAndZraSections() = testApplication {
         application { cooperPayModule(testConfig()) }
 

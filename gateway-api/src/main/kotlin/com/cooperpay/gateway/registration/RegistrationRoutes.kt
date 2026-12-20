@@ -25,6 +25,7 @@ import io.ktor.server.application.Application
 import io.ktor.server.plugins.swagger.swaggerUI
 import io.ktor.server.request.receive
 import io.ktor.server.response.header
+import io.ktor.server.response.respondRedirect
 import io.ktor.server.response.respondText
 import io.ktor.server.routing.get
 import io.ktor.server.routing.patch
@@ -39,6 +40,10 @@ fun Application.configureRegistrationRoutes(
     registrationService: RegistrationService,
 ) {
     routing {
+        get("/") {
+            call.respondRedirect("/dashboard", permanent = false)
+        }
+
         get("/health") {
             val dbHealthy = databaseFactory.isHealthy()
             val maintenance = maintenanceState.current()
